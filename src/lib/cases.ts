@@ -23,6 +23,12 @@ export interface CaseDef {
   start_vitals?: Vitals;
   /** Gender of the voice that speaks the replies (patient, client or ER nurse). */
   voice: "female" | "male";
+  /** Extra rules for this case only (how the patient answers, how the coach gives feedback). */
+  rules?: string[];
+  /** Fixed test results the student can open during the session. */
+  labs?: { name: string; value: string }[];
+  /** Where the clinical content comes from. */
+  source?: string;
 }
 
 export const CASES: CaseDef[] = [
@@ -54,31 +60,52 @@ export const CASES: CaseDef[] = [
     ],
   },
   {
-    id: "gp-headache",
-    voice: "male",
+    id: "gp-fatigue",
+    voice: "female",
     discipline: "General Medicine",
-    title: "Recurring headaches",
-    brief: "Daniel, 34, comes in convinced his headaches mean a brain tumour.",
-    persona: "Daniel, 34, software developer. Headaches for 3 weeks, worse in the evening, long screen hours, poor sleep. Read about tumours online.",
-    opening: "Doc, I've been googling and... I think it might be something serious. A tumour maybe?",
-    meter_name: "Patient anxiety",
-    start_value: 80,
-    goal_value: 25,
-    direction: "lower_is_better",
+    title: "Why am I so tired?",
+    brief: "Lina, 31, comes to an outpatient general medicine clinic feeling more tired than usual. Interview her, review the blood tests, then explain what the results suggest and what you would ask to understand the cause.",
+    persona: "Lina, 31. Reason for visit: feeling more tired than usual. Diet, only if asked: 'My meals are irregular, especially when I'm busy.' Menstrual history, only if asked about periods, menstrual flow or general blood loss: 'My periods are heavy, especially the first three days. Sometimes I pass large clots.' NOT SPECIFIED in this case: duration of fatigue, whether her periods recently changed, exact bleeding volume, other sources of bleeding, medications, medical history, family history, vital signs and any other test results.",
+    opening: "I've been feeling more tired than usual. I thought it was because I've been busy.",
+    meter_name: "Clinical reasoning",
+    start_value: 15,
+    goal_value: 85,
+    direction: "higher_is_better",
+    labs: [
+      { name: "Hemoglobin (Hb)", value: "8.7 g/dL" },
+      { name: "Ferritin", value: "5 µg/L" },
+    ],
     expected_actions: [
-      "Acknowledge his concern without dismissing it",
-      "Take a headache history: onset, timing, character, triggers",
-      "Screen for red flags (sudden severe onset, neuro symptoms, fever, waking from sleep)",
-      "Ask about sleep, screen time, stress and caffeine",
-      "Explain findings clearly and why a tumour is unlikely",
-      "Agree a plan with safety-netting advice",
+      "Ask about the fatigue and her diet",
+      "Ask about possible blood loss, including her periods",
+      "Review the blood tests (hemoglobin 8.7 g/dL, ferritin 5 µg/L)",
+      "Explain that the low hemoglobin indicates anemia",
+      "Explain that the low ferritin shows depleted iron stores, so together the results support iron-deficiency anemia",
+      "Describe the heavy periods as a possible contributor that needs further assessment, without claiming they are the only cause",
     ],
     mistakes: [
-      "Telling him he is overreacting",
-      "Ordering a scan without history to reassure",
-      "Skipping red-flag screening",
-      "Giving no safety-netting advice",
+      "Assuming diet is the cause of the iron deficiency before asking about possible blood loss",
+      "Calling the hemoglobin or ferritin normal, or reversing what they mean",
+      "Naming iron-deficiency anemia without saying which result supports anemia and which supports low iron stores",
+      "Concluding anemia from the heavy periods alone without using the hemoglobin and ferritin",
+      "Stating that the heavy periods definitely explain everything or are the only cause",
+      "Giving only a treatment suggestion before stating the diagnosis and the possible cause to investigate",
     ],
+    rules: [
+      "Speak in natural, short sentences as the patient. Respond to the meaning of the question, including typos and paraphrases.",
+      "Reveal the heavy periods only when the student asks about periods, menstrual flow or general blood loss. If the student asks only about a specific unrelated source, such as blood in the stool, say that detail is unavailable.",
+      "If asked whether the periods are heavier than usual, say they are heavy and describe the known pattern. Do not invent when they changed.",
+      "For any detail that is not specified, reply: 'That information isn't available in this case.' Unknown does not mean absent.",
+      "If several relevant questions are asked together, answer each using the fixed facts.",
+      "If the student asks 'Do you have anemia?' or asks you for the diagnosis, reply: 'I don't know what's causing it. That's what I'm hoping to find out.'",
+      "The blood tests are fixed: Hemoglobin 8.7 g/dL and Ferritin 5 µg/L. The student opens them with the 'View blood tests' button. If any other test is requested, reply: 'No result available for this station.'",
+      "Never introduce new clinical facts, change the lab values or reveal the answer key.",
+      "Assistant feedback: address one important gap, recognise what the student already got right, and never reveal a patient fact the student has not yet elicited (do not mention the heavy periods unless they are already in the conversation; instead prompt the student to ask about possible blood loss).",
+      "Judge the reasoning, not the exact words. Accept equivalents such as 'anemia due to iron deficiency', 'low iron stores', 'heavy periods', 'menorrhagia' or 'heavy menstrual bleeding'.",
+      "Irregular meals do not establish dietary iron deficiency as the cause. The case does not establish the cause of the heavy bleeding or prove it is the only contributor.",
+      "Keep feedback educational and about this simulated case. Do not give prescriptions or advice about a real person.",
+    ],
+    source: "Adapted from Case 02 in the Saudi Commission for Health Specialties' Anemia Clinical Pathway. The patient's name, fatigue opening and conversational wording were added for the simulation.",
   },
   {
     id: "er-anaphylaxis",

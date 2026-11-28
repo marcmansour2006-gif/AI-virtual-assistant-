@@ -22,6 +22,8 @@ Persona/hidden facts: ${c.persona}
 Opening statement: ${c.opening}
 Meter: ${c.meter_name}; current ${data.meter}; goal ${c.goal_value}; direction ${c.direction}.
 ${c.start_vitals ? `Initial simulated vitals: ${JSON.stringify(c.start_vitals)}.` : "Return vitals: null."}
+${c.labs ? `Fixed test results (the student can open these on screen; never change them): ${c.labs.map((l) => `${l.name} ${l.value}`).join("; ")}.` : ""}
+${c.rules ? `CASE RULES (follow these exactly; they override the general style rules):\n${c.rules.map((rule) => `- ${rule}`).join("\n")}` : ""}
 EXPECTED ACTIONS (the complete answer key):
 ${c.expected_actions.map((action, i) => `${i + 1}. ${action}`).join("\n")}
 MISTAKES TO FLAG:

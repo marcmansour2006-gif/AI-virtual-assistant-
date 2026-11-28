@@ -55,6 +55,8 @@ export interface VoiceConversationProps {
   onSend: (text: string) => void;
   compact?: boolean;
   onPhaseChange?: (phase: Phase) => void;
+  /** Increase this number to end the student's turn and send what was heard (the "done speaking" button). */
+  finishSignal?: number;
 }
 
 /**
@@ -62,7 +64,7 @@ export interface VoiceConversationProps {
  * listen → send → (Assistant pauses the patient if there was a mistake) → patient speaks → listen again.
  * ElevenLabs is used when configured; otherwise it falls back to free browser speech. Text always remains visible.
  */
-export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend, compact, onPhaseChange }: VoiceConversationProps) {
+export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend, compact, onPhaseChange, finishSignal }: VoiceConversationProps) {
   const [phase, setPhase] = useState<Phase>("off");
   const [interim, setInterim] = useState("");
   const [note, setNote] = useState("");
@@ -71,6 +73,12 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   /** "accurate" records the microphone and transcribes with ElevenLabs; "browser" uses the browser's own recognition. */
   const [engine, setEngine] = useState<"accurate" | "browser">(() => (canRecord() ? "accurate" : "browser"));
   const [level, setLevel] = useState(0);
+  /** Off (default): the student decides when their turn ends. On: a pause in speech ends the turn. */
+  const [autoEnd, setAutoEnd] = useState(false);
+  const autoEndRef = useRef(false);
+  useEffect(() => { autoEndRef.current = autoEnd; }, [autoEnd]);
+  const carry = useRef(""); // browser mode: words heard so far in this turn, kept across recognition restarts
+  useEffect(() => { if (finishSignal) manualFinish.current(); }, [finishSignal]);
   const rec = useRef<Recognition | null>(null);
   const mic = useRef<{ stream: MediaStream; ctx: AudioContext; analyser: AnalyserNode } | null>(null);
   const capture = useRef<{ recorder: MediaRecorder; timer: number; finish: () => void } | null>(null);
@@ -112,12 +120,15 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     stopListening();
     const r = new Ctor();
     r.lang = lang; r.continuous = true; r.interimResults = true;
-    let sent = false; let finals = ""; let latest = ""; let timer = 0;
+    let sent = false; let finals = carry.current; let latest = carry.current; let timer = 0;
+    if (latest) setInterim(latest.trim());
     const flush = () => {
+      window.clearTimeout(timer);
       const text = latest.trim();
-      if (!text || sent) return;
-      sent = true; rec.current = null; r.onend = null; r.stop();
-      setInterim(""); setPhase("thinking"); onSend(text);
+      if (sent) return;
+      if (!text) { setNote("I didn't hear anything yet. Speak, then press the button."); return; }
+      sent = true; carry.current = ""; rec.current = null; r.onend = null; r.stop();
+      setNote(""); setInterim(""); setPhase("thinking"); onSend(text);
     };
     r.onresult = (e) => {
       let interimText = "";
@@ -128,7 +139,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
       latest = `${finals}${interimText}`;
       setInterim(latest.trim());
       window.clearTimeout(timer);
-      timer = window.setTimeout(flush, 1400);
+      if (autoEndRef.current) timer = window.setTimeout(flush, 1400);
     };
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
@@ -138,7 +149,11 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     };
     r.onend = () => {
       if (sent || !alive.current || rec.current !== r) return;
-      if (latest.trim()) flush(); else setTimeout(() => alive.current && listenBrowser(), 250);
+      // The browser stops recognising after a silence. Keep what was heard and carry on listening
+      // until the student ends the turn (or, in automatic mode, send it).
+      if (latest.trim() && autoEndRef.current) { flush(); return; }
+      carry.current = latest ? `${latest.trim()} ` : "";
+      setTimeout(() => alive.current && listenBrowser(), 200);
     };
     rec.current = r;
     manualFinish.current = flush;
@@ -211,9 +226,11 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
       const threshold = Math.max(0.02, floor * 2.2);
       setLevel(Math.min(1, rms / 0.25));
       if (rms > threshold) { voicedMs += 80; lastVoice = now; if (voicedMs >= 240) spoke = true; }
-      if (spoke && now - lastVoice > 1300) finish();            // end of the sentence
-      else if (spoke && now - started > 45_000) finish();        // very long answer
-      else if (!spoke && now - started > 20_000) finish();       // silence: start a fresh recording
+      if (autoEndRef.current) {
+        if (spoke && now - lastVoice > 1300) finish();           // a pause ends the turn
+        else if (spoke && now - started > 45_000) finish();      // very long answer
+        else if (!spoke && now - started > 20_000) finish();     // silence: start a fresh recording
+      } else if (now - started > 120_000) { spoke = true; finish(); } // safety cap; otherwise the student ends the turn
     }, 80);
     capture.current = { recorder, timer, finish };
     manualFinish.current = () => { spoke = true; finish(); };
@@ -249,6 +266,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
 
   const play = useCallback(async (text: string) => {
     stopListening();
+    carry.current = "";
     setPhase("speaking");
     if (useEleven) {
       try {
@@ -304,7 +322,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   const label: Record<Phase, string> = {
     off: "Voice conversation is off",
     idle: "Ready",
-    listening: "Listening… speak to the patient",
+    listening: "Your turn: speak, then press Done speaking",
     thinking: "Patient is thinking…",
     speaking: "Patient is speaking…",
     paused: "Paused: read the Assistant, then press Continue",
@@ -347,7 +365,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
       {enabled && phase === "listening" && (
         <div className="mt-3 flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full bg-primary transition-[width] duration-100" style={{ width: `${Math.round((engine === "accurate" ? level : interim ? 0.6 : 0.05) * 100)}%` }} /></div>
-          <button type="button" onClick={() => manualFinish.current()} className="h-9 rounded-xl border px-3 text-sm font-semibold">Send now</button>
+          <button type="button" onClick={() => manualFinish.current()} className="h-9 rounded-xl border px-3 text-sm font-semibold">Done speaking</button>
         </div>
       )}
       <label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium">
@@ -356,6 +374,10 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
           {canRecord() && <option value="accurate">Accurate (ElevenLabs)</option>}
           {getRecognition() && <option value="browser">Browser (free)</option>}
         </select>
+      </label>
+      <label className="mt-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={autoEnd} onChange={(e) => setAutoEnd(e.target.checked)} />
+        End my turn automatically when I pause
       </label>
       {interim && <p className="mt-2 text-sm italic text-muted-foreground">“{interim}”</p>}
       {note && <p className="mt-2 text-sm text-muted-foreground">{note}</p>}

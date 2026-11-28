@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { generatePatientTurn } from "../lib/sim.server";
 
-const input = { caseId: "gp-headache", meter: 80, history: [], message: "Hello." };
+const input = { caseId: "gp-fatigue", meter: 80, history: [], message: "Hello." };
 const turn = { reply: "Hello.", meter_delta: -10, reason: "Introduced the visit.", mistake: null, vitals: null };
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 

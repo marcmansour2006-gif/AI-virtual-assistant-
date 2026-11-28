@@ -24,7 +24,7 @@ it("renders a session and cleans up safely when scrollIntoView returns a promise
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
   const Component = Route.options.component as ComponentType;
   const view = render(<StrictMode><Component /></StrictMode>);
-  expect(screen.getByRole("combobox", { name: "Patient voice" })).toBeInTheDocument();
+  expect(screen.getByText("Matches the patient in this case.")).toBeInTheDocument(); // the voice is fixed by the case
   expect(screen.getByRole("textbox", { name: "Your message" })).toBeInTheDocument();
   expect(() => view.unmount()).not.toThrow();
 });
