@@ -1,81 +1,48 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, FileText, Gauge, HeartPulse, Lightbulb, MessageCircle } from "lucide-react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CAT, DISCIPLINES, SKILL, SLUG, casesFor } from "@/components/bedside/kit";
+import { CASES } from "@/lib/cases";
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Bedside — practise the conversation before the real one" },
-      { name: "description", content: "An AI patient simulator for health students to practise communication, emergency decisions and nutrition planning with instant feedback." },
-      { property: "og:title", content: "Bedside — practise the conversation before the real one" },
-      { property: "og:description", content: "An AI patient simulator for health students, with instant feedback." },
-      { property: "og:url", content: "/" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
-  }),
+  head: () => ({ meta: [{ title: "TRACE — practise the conversation before the real one" }, { name: "description", content: "A fictional patient simulator for health students, with live feedback and a session debrief." }] }),
   component: Home,
 });
 
 function Home() {
-  return (
-    <>
-      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 md:grid-cols-2 md:pb-24 md:pt-24">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><HeartPulse className="h-3.5 w-3.5" /> AI patient simulator</span>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight md:text-6xl">Practise the conversation before the real one.</h1>
-          <p className="mt-5 max-w-lg text-lg text-muted-foreground">An AI patient simulator for health students to practise communication, emergency decisions and personalised nutrition planning with instant feedback.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/practice" className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-soft transition hover:bg-primary/90">Start practising <ArrowRight className="h-4 w-4" /></Link>
-            <Link to="/how-it-works" className="inline-flex h-12 items-center rounded-xl border bg-card px-6 font-semibold transition hover:bg-secondary">See how it works</Link>
-          </div>
-        </div>
-        <figure className="relative mx-auto w-full max-w-md" aria-label="Illustrative preview">
-          <div className="rounded-2xl border bg-card p-5 shadow-soft">
-            <div className="flex items-center gap-2"><div className="h-8 w-8 rounded-full bg-cat-physio" /><div className="h-3 w-24 rounded-full bg-muted" /></div>
-            <div className="mt-4 space-y-2">
-              <div className="h-9 w-3/4 rounded-2xl rounded-bl-md bg-secondary" />
-              <div className="ml-auto h-9 w-2/3 rounded-2xl rounded-br-md bg-primary/80" />
-              <div className="h-9 w-1/2 rounded-2xl rounded-bl-md bg-secondary" />
-            </div>
-          </div>
-          <div className="absolute -right-2 top-6 hidden w-20 flex-col items-center rounded-2xl border bg-card p-3 shadow-soft sm:flex">
-            <Gauge className="h-5 w-5 text-primary" />
-            <div className="relative mt-2 h-24 w-4 overflow-hidden rounded-full bg-muted"><div className="absolute bottom-0 h-2/3 w-full rounded-full bg-good" /></div>
-          </div>
-          <div className="relative -mt-4 ml-6 rounded-2xl border border-l-4 border-l-purple bg-card p-4 shadow-soft sm:w-4/5">
-            <div className="flex items-center gap-2"><Lightbulb className="h-4 w-4 text-purple" /><div className="h-3 w-20 rounded-full bg-purple-soft" /></div>
-            <div className="mt-2 h-2.5 w-full rounded-full bg-muted" /><div className="mt-1.5 h-2.5 w-2/3 rounded-full bg-muted" />
-          </div>
-          <figcaption className="mt-3 text-center text-xs text-muted-foreground">Illustrative preview</figcaption>
-        </figure>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="text-2xl font-bold">Four ways to practise</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {DISCIPLINES.map((d) => { const s = CAT[d]; const I = s.icon; const n = casesFor(d).length; return (
-            <Link key={d} to="/practice/$category" params={{ category: SLUG[d] }} className="group rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-soft">
-              <div className={`grid h-12 w-12 place-items-center rounded-xl ${s.bg} transition group-hover:scale-105`}><I className="h-6 w-6 text-primary-foreground" /></div>
-              <h3 className="mt-4 text-lg font-bold">{d}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{SKILL[d]}</p>
-              <p className={`mt-4 text-sm font-semibold ${s.text}`}>{n} case{n === 1 ? "" : "s"} →</p>
-            </Link>
-          ); })}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-20 pt-8 sm:px-6">
-        <div className="grid gap-4 md:grid-cols-3">
-          {[
-            [MessageCircle, "Talk or act", "Type what you'd say to the patient, or the actions you'd take in an emergency."],
-            [Gauge, "Live meter", "Each case has its own meter that moves after every message, toward or away from the goal."],
-            [FileText, "Report", "End the session for a summary: score, meter over time, mistakes and what went well."],
-          ].map(([I, t, d]) => { const Icon = I as typeof Gauge; return (
-            <div key={t as string} className="rounded-2xl border bg-card p-5"><Icon className="h-6 w-6 text-primary" /><h3 className="mt-3 font-bold">{t as string}</h3><p className="mt-1 text-sm text-muted-foreground">{d as string}</p></div>
-          ); })}
-        </div>
-        <Link to="/how-it-works" className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">Read the full guide <ArrowRight className="h-4 w-4" /></Link>
-      </section>
-    </>
-  );
+  const [example, setExample] = useState(1);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => setExample((i) => (i + 1) % CASES.length), 6000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const demo = CASES[example]!;
+  return <>
+    <div className="trace-wrap"><section className="trace-hero">
+      <div><p className="trace-kicker">Clinical communication simulator for health students</p><h1>Practise the conversation before the real one.</h1>
+        <p>Speak to an AI patient who reacts to your words and decisions. When you slip, the Assistant shows what went wrong and a better way forward.</p>
+        <div className="trace-cta"><Link to="/practice" className="trace-btn trace-primary">Choose a patient</Link><Link to="/how-it-works" className="trace-btn trace-line">See how it works</Link></div>
+        <ul className="trace-facts"><li><b>4</b>clinical rooms</li><li><b>Voice</b>or text</li><li><b>English</b>and French</li><li><b>Fictional</b>patients only</li></ul>
+      </div>
+      <figure className="trace-room trace-mini"><figcaption className="trace-tagline">Illustrative preview · clinical draft</figcaption><div className="trace-orb trace-small" aria-hidden="true" /><p className="trace-who">{demo.discipline} · {demo.title}</p><div className="trace-caption" key={demo.id}>“{demo.opening}”</div><div className="trace-dm"><span>{demo.meter_name}</span><div className="trace-dbar"><i style={{ width: `${demo.start_value}%` }} /></div><b>{demo.start_value}</b></div></figure>
+    </section></div>
+    <div className="trace-ecg" aria-hidden="true"><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 30h260l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h180" /></svg></div>
+    <div className="trace-wrap">
+      <section className="trace-why"><h2 className="trace-h2">Your first difficult conversation should not be with a real patient.</h2><div><p>Knowing the theory and finding the right words are different skills. TRACE gives health students a space to rehearse patient encounters before clinical practice.</p><p>The patient is fictional. Your words and decisions shape the conversation, and mistakes become opportunities to try again.</p><ul className="trace-moments"><li>Explain and reassure a worried patient</li><li>Practise emergency decisions in priority order</li><li>Build a nutrition plan around a client’s life</li></ul></div></section>
+      <h2 className="trace-h2">How a session works</h2><div className="trace-seq">{[
+        ["You speak", "Use your voice or type. No script, no multiple choice."], ["The patient reacts", "Their reply and meter respond to your words or actions."], ["The Assistant steps in", "Read the feedback and suggested alternative, then continue."], ["You get a debrief", "Review the meter, mistakes and what went well."],
+      ].map(([title, text], i) => <div key={title} className={i === 2 ? "trace-assist" : ""}><b>{i + 1}</b><h3>{title}</h3><p>{text}</p></div>)}</div>
+    </div>
+    <section className="trace-tour"><div className="trace-wrap">
+      <div className="trace-feat"><div><h2>A patient who reacts to you</h2><p>Practise the conversation in your own words. In ER, practise actions while simulated vitals change. Each room measures a different skill.</p><ul className="trace-ticks"><li>Patient anxiety, patient stability or plan fit</li><li>Hidden facts revealed through questions</li><li>Optional spoken replies with text available</li></ul></div><div className="trace-room trace-mini"><div className="trace-orb trace-small trace-calm" aria-hidden="true" /><p className="trace-caption">A safe space to pause, reflect and try again.</p><Link className="trace-btn trace-line mt-6" to="/practice">Explore the rooms</Link></div></div>
+      <div className="trace-feat trace-flip"><div><h2>A pause when it matters</h2><p>The Assistant quotes the mistake, explains it against the case’s answer key and suggests a better phrase or action. In voice mode, the reply waits while you read.</p><ul className="trace-ticks"><li>Feedback at the moment of the mistake</li><li>Your exact words, quoted back</li><li>A clear next step before you continue</li></ul></div><div className="trace-mock trace-pausecard"><div className="trace-state"><span className="trace-bars"><i /><i /></span>The Assistant stepped in</div><small>What you said</small><p className="trace-q">Your relevant words appear here.</p><small>Why it’s a problem</small><p>The explanation follows the case’s answer key.</p><small>Try instead</small><p className="trace-t">A suggested phrase or action to practise.</p><p className="trace-draft-note">Illustrative feedback · draft requiring expert review</p></div></div>
+      <div className="trace-feat"><div><h2>A debrief you can learn from</h2><p>See where the meter started and finished, each point where the Assistant stepped in, and the things you did well. Try the same patient again.</p><ul className="trace-ticks"><li>The meter after every turn</li><li>Mistakes next to their better versions</li><li>What worked, in plain words</li></ul></div><div className="trace-mock trace-chart"><svg viewBox="0 0 400 170" role="img" aria-label="Illustrative meter chart, not a measured result"><line x1="10" y1="140" x2="390" y2="140" stroke="var(--trace-mint)" strokeDasharray="5 6" strokeWidth="2" /><polyline fill="none" stroke="var(--trace-ink)" strokeWidth="3" points="10,40 60,36 110,18 160,48 210,70 260,64 310,104 360,132 390,146" /><circle cx="110" cy="18" r="8" fill="var(--trace-iris)" /><circle cx="260" cy="64" r="8" fill="var(--trace-iris)" /></svg><div className="trace-legend"><span>Illustrative debrief</span><span>Blue marks Assistant feedback</span></div></div></div>
+    </div></section>
+    <div className="trace-wrap"><h2 className="trace-h2 mt-20">Four rooms to practise in</h2><p className="trace-lead">Each room trains a different skill and measures it with its own meter.</p>
+      <div className="trace-rooms">{DISCIPLINES.map((d) => { const c = casesFor(d)[0]; const I = CAT[d].icon; return <Link key={d} to="/practice/$category" params={{ category: SLUG[d] }} style={{ "--trace-c": `var(--trace-${d === "Physiotherapy" ? "physio" : d === "General Medicine" ? "gp" : d === "ER" ? "er" : "nutri"})` } as CSSProperties}><span className="trace-ico"><I size={23} /></span><h3>{d}</h3><p>{SKILL[d]}</p><dl><dt>Meter</dt><dd>{c?.meter_name}</dd><dt>Available</dt><dd>{casesFor(d).length} fictional case{casesFor(d).length === 1 ? "" : "s"}</dd></dl><span className="trace-enter">Enter the room</span></Link>; })}</div>
+      <div className="trace-aud"><div className="trace-a1"><h2>For students</h2><p>Rehearse before placements and practical exams. Pause, reflect and try the same patient again.</p><ul className="trace-ticks"><li>Practise with fictional patients</li><li>Receive feedback on each turn</li><li>Use voice or stay in text</li></ul></div><div className="trace-a2"><h2>For instructors</h2><p>Each case defines the patient, hidden facts, expected actions and mistakes. The AI compares the conversation with that written answer key.</p><ul className="trace-ticks"><li>Case-specific scoring rules</li><li>Reviewable clinical drafts</li><li>One engine across the four rooms</li></ul></div></div>
+      <section className="trace-pledge"><h2>What the AI does, and what it does not</h2><ul><li><b>Every patient is fictional.</b> Enter fictional information only.</li><li><b>The AI scores against a written answer key.</b> Meters are simulation feedback, not a validated clinical assessment.</li><li><b>Clinical content is a draft requiring expert review.</b> Cases and AI feedback need review before teaching.</li><li><b>It is rehearsal.</b> It does not replace clinical placements or supervision.</li><li><b>Voice is optional.</b> Text remains available. Conversations are sent to the configured AI services.</li></ul></section>
+      <section className="trace-faq"><h2 className="trace-h2">Questions students ask</h2><div><details open><summary>Is the patient a real person?</summary><p>No. Every patient is a fictional character played by AI, following a written case. Spoken voices are synthetic.</p></details><details><summary>How does scoring work?</summary><p>Messages are compared with the case’s expected actions and mistakes. The meter is feedback for practice.</p></details><details><summary>Do I need a microphone?</summary><p>No. You can type instead. Browser voice features depend on your device and permissions.</p></details><details><summary>Can I trust the medical content?</summary><p>Treat it as a draft requiring expert review. TRACE is an educational prototype, not a source of medical advice.</p></details><Link to="/faq" className="trace-section-link">Read all questions</Link></div></section>
+    </div>
+    <section className="trace-final"><div className="trace-wrap"><h2>Your first patient is waiting.</h2><p>One conversation. Space to practise. A debrief to learn from.</p><Link to="/practice" className="trace-btn">Choose a patient</Link></div></section>
+  </>;
 }

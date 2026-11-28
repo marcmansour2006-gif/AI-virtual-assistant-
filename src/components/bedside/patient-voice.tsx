@@ -3,8 +3,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { patientSpeech } from "@/lib/speech.functions";
 
 /** Voice changes audio only: the case, patient identity and scoring stay fixed. */
-export function PatientVoice({ text }: { text: string }) {
-  const [voice, setVoice] = useState<"female" | "male">("female");
+export function PatientVoice({ text, selectedVoice, onVoiceChange, hideVoiceSelector }: { text: string; selectedVoice?: "female" | "male"; onVoiceChange?: (voice: "female" | "male") => void; hideVoiceSelector?: boolean }) {
+  const [localVoice, setLocalVoice] = useState<"female" | "male">("female");
+  const voice = selectedVoice ?? localVoice;
+  const setVoice = (value: "female" | "male") => { setLocalVoice(value); onVoiceChange?.(value); };
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [source, setSource] = useState<string>();
@@ -111,14 +113,14 @@ export function PatientVoice({ text }: { text: string }) {
   return (
     <section aria-label="Patient voice" className="rounded-2xl border bg-card p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 text-sm font-medium">
+        {!hideVoiceSelector && <label className="flex items-center gap-2 text-sm font-medium">
           Patient voice
           <select value={voice} onChange={(e) => { setVoice(e.target.value as "female" | "male"); setBrowserVoice(""); }}
             className="h-10 rounded-xl border bg-card px-3 text-base">
             <option value="female">Female</option>
             <option value="male">Male</option>
           </select>
-        </label>
+        </label>}
         <label className="flex items-center gap-2 text-sm font-medium">
           Audio source
           <select value={provider} onChange={(e) => setProvider(e.target.value as "browser" | "elevenlabs")}

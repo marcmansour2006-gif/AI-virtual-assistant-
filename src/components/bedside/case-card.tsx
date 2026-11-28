@@ -8,24 +8,21 @@ export function CaseCard({ c }: { c: CaseDef }) {
   const p = patientOf(c);
   const S = CAT[c.discipline];
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border bg-card p-5 transition hover:border-primary/40 hover:shadow-soft">
-      <div className="flex items-center gap-3">
+    <article className="trace-row">
         <Avatar text={p.initials} d={c.discipline} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <h3 className="truncate font-bold">{p.name}{p.age && <span className="font-normal text-muted-foreground">, {p.age}</span>}</h3>
           <p className="truncate text-sm text-muted-foreground">{c.title}</p>
         </div>
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${S.soft} ${S.text}`}>{c.discipline}</span>
-      </div>
-      <p className="text-sm text-muted-foreground">{c.brief}</p>
-      <p className="text-xs text-muted-foreground">Meter: <b className="text-foreground">{c.meter_name}</b> · goal {c.goal_value}</p>
-      <Link to="/session/$caseId" params={{ caseId: c.id }} onClick={() => start(c.id)} className="mt-auto inline-flex h-10 items-center self-start rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">Start session</Link>
+      <p className="trace-situ">{c.brief}</p>
+      <div className="trace-m"><small>{c.discipline} · Meter</small><br /><b className={S.text}>{c.meter_name}</b></div>
+      <Link to="/session/$caseId" params={{ caseId: c.id }} onClick={() => start(c.id)} className="trace-btn trace-primary trace-small">Start session</Link>
     </article>
   );
 }
 
 export function ComingSoonCard() {
-  return <div className="grid min-h-28 place-items-center rounded-2xl border-2 border-dashed p-5 text-sm font-semibold text-muted-foreground opacity-70" aria-disabled="true">More cases coming soon</div>;
+  return <div className="trace-row trace-empty" aria-disabled="true"><div className="trace-face">+</div><span>More cases coming soon · supplied by the team</span></div>;
 }
 
 export function NoSession({ title }: { title: string }) {

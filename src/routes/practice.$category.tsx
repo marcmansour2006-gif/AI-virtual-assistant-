@@ -12,12 +12,12 @@ export const Route = createFileRoute("/practice/$category")({
   head: ({ loaderData, params }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.discipline} cases — Bedside` },
+          { title: `${loaderData.discipline} cases — TRACE` },
           { name: "description", content: `${SKILL[loaderData.discipline]} Practise ${loaderData.discipline} cases with an AI patient.` },
-          { property: "og:title", content: `${loaderData.discipline} cases — Bedside` },
+          { property: "og:title", content: `${loaderData.discipline} cases — TRACE` },
           { property: "og:url", content: `/practice/${params.category}` },
         ]
-      : [{ title: "Category not found — Bedside" }, { name: "robots", content: "noindex" }],
+      : [{ title: "Category not found — TRACE" }, { name: "robots", content: "noindex" }],
     links: [{ rel: "canonical", href: `/practice/${params.category}` }],
   }),
   component: CategoryPage,
@@ -34,7 +34,7 @@ function CategoryPage() {
   const { discipline: d } = Route.useLoaderData();
   const s = CAT[d]; const I = s.icon;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <div className="trace-wrap trace-library">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted-foreground">
         <Link to="/" className="hover:text-foreground">Home</Link><ChevronRight className="h-4 w-4" />
         <Link to="/practice" className="hover:text-foreground">Practise</Link><ChevronRight className="h-4 w-4" />
@@ -44,7 +44,8 @@ function CategoryPage() {
         <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-2xl ${s.bg}`}><I className="h-7 w-7 text-primary-foreground" /></div>
         <div className="min-w-0"><h1 className="text-3xl font-extrabold tracking-tight">{d}</h1><p className="text-muted-foreground">{SKILL[d]}</p></div>
       </div>
-      <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <p className="trace-draft-note">Clinical content is a draft requiring expert review.</p>
+      <div className="trace-rows mt-8">
         {casesFor(d).map((c) => <CaseCard key={c.id} c={c} />)}
         <ComingSoonCard />
       </div>

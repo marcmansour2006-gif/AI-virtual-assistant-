@@ -40,6 +40,8 @@ export interface VoiceConversationProps {
   pending: boolean;
   voice: "female" | "male";
   onSend: (text: string) => void;
+  compact?: boolean;
+  onPhaseChange?: (phase: Phase) => void;
 }
 
 /**
@@ -47,7 +49,7 @@ export interface VoiceConversationProps {
  * listen → send → (Assistant pauses the patient if there was a mistake) → patient speaks → listen again.
  * ElevenLabs is used when configured; otherwise it falls back to free browser speech. Text always remains visible.
  */
-export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend }: VoiceConversationProps) {
+export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend, compact, onPhaseChange }: VoiceConversationProps) {
   const [phase, setPhase] = useState<Phase>("off");
   const [interim, setInterim] = useState("");
   const [note, setNote] = useState("");
@@ -59,6 +61,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   const alive = useRef(false);
   const speak = useServerFn(patientSpeech);
   const supported = getRecognition() !== null;
+  useEffect(() => { onPhaseChange?.(phase); }, [phase, onPhaseChange]);
 
   const stopAudio = () => {
     audio.current?.pause();
@@ -193,7 +196,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   }
 
   return (
-    <section aria-label="Voice conversation" className="rounded-2xl border bg-card p-3">
+    <section aria-label="Voice conversation" className={`rounded-2xl border bg-card p-3 ${compact ? "trace-voice-settings" : ""}`}>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => { setNote(""); onToggle(!enabled); }}
           aria-pressed={enabled}

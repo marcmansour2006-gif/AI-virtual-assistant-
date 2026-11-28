@@ -1,66 +1,32 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { HeartPulse, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { DISCIPLINES, SLUG } from "./kit";
 
-const NAV = [
-  { to: "/", label: "Home", exact: true },
-  { to: "/practice", label: "Practise", exact: false },
-  { to: "/how-it-works", label: "How it works", exact: false },
-  { to: "/about", label: "About", exact: false },
-] as const;
-
-const linkBase = "rounded-lg px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring";
-
+const NAV = [{ to: "/practice", label: "Practise" }, { to: "/how-it-works", label: "How it works" }, { to: "/about", label: "Responsible AI" }, { to: "/faq", label: "FAQ" }] as const;
+export function TraceBrand() {
+  return <span className="trace-brand"><svg className="trace-mark" viewBox="0 0 122 56" aria-hidden="true"><path d="M6 30H26l6-12 9 26L51 6l10 46 9-36 8 24 5-10h14" fill="none" stroke="currentColor" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /><path d="M98 17l20 13-20 13z" fill="var(--trace-teal)" /></svg>TRACE</span>;
+}
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  return (
-    <header className="sticky top-0 z-30 border-b bg-card/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 text-lg font-extrabold" onClick={() => setOpen(false)}>
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary"><HeartPulse className="h-5 w-5 text-primary-foreground" /></span>Bedside
-        </Link>
-        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Main">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }} className={linkBase} activeProps={{ className: "bg-primary/10 text-primary", "aria-current": "page" }} inactiveProps={{ className: "text-muted-foreground hover:text-foreground hover:bg-secondary" }}>{n.label}</Link>
-          ))}
-        </nav>
-        <Link to="/practice" className="hidden h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 md:inline-flex">Start practising</Link>
-        <button onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-expanded={open} className="ml-auto grid h-10 w-10 place-items-center rounded-xl hover:bg-secondary md:hidden">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
-      </div>
-      {open && (
-        <nav className="border-t px-4 py-3 md:hidden" aria-label="Mobile">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }} onClick={() => setOpen(false)} className="block rounded-lg px-3 py-2.5 font-medium" activeProps={{ className: "bg-primary/10 text-primary", "aria-current": "page" }}>{n.label}</Link>
-          ))}
-          <Link to="/practice" onClick={() => setOpen(false)} className="mt-2 block rounded-xl bg-primary px-4 py-2.5 text-center font-semibold text-primary-foreground">Start practising</Link>
-        </nav>
-      )}
-    </header>
-  );
-}
-
-export function SiteFooter() {
-  return (
-    <footer className="border-t bg-card">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6 md:flex-row md:items-center">
-        <div><div className="font-extrabold">Bedside</div><div className="text-sm text-muted-foreground">Practise the conversation before the real one.</div></div>
-        <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm md:ml-auto" aria-label="Footer">
-          {[...NAV, { to: "/faq", label: "FAQ", exact: false } as const].map((n) => (
-            <Link key={n.to} to={n.to} activeOptions={{ exact: n.exact }} className="text-muted-foreground hover:text-foreground" activeProps={{ className: "font-semibold text-foreground" }}>{n.label}</Link>
-          ))}
-        </nav>
-        <span className="self-start rounded-full bg-purple-soft px-3 py-1 text-xs font-semibold text-purple md:self-auto">Educational prototype</span>
-      </div>
-    </footer>
-  );
-}
-
-export function PageIntro({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
-  return (
-    <div className="max-w-3xl">
-      {eyebrow && <p className="text-sm font-semibold text-primary">{eyebrow}</p>}
-      <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{title}</h1>
-      {children && <div className="mt-3 text-muted-foreground">{children}</div>}
+  return <header className="trace-header"><div className="trace-wrap">
+    <div className="trace-nav">
+      <Link to="/" aria-label="TRACE home" onClick={() => setOpen(false)}><TraceBrand /></Link>
+      <nav aria-label="Main">{NAV.map((n) => <Link key={n.to} to={n.to} activeProps={{ "aria-current": "page" }}>{n.label}</Link>)}</nav>
+      <Link to="/practice" className="trace-btn trace-primary trace-small">Choose a patient</Link>
+      <button className="trace-nav-toggle" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
     </div>
-  );
+    {open && <nav className="trace-mobile-nav" aria-label="Mobile">{[{ to: "/", label: "Home" } as const, ...NAV].map((n) => <Link key={n.to} to={n.to} onClick={() => setOpen(false)}>{n.label}</Link>)}<Link to="/practice" className="trace-btn trace-primary" onClick={() => setOpen(false)}>Choose a patient</Link></nav>}
+  </div></header>;
+}
+export function SiteFooter() {
+  return <div className="trace-wrap"><footer className="trace-foot">
+    <div><Link to="/" aria-label="TRACE home"><TraceBrand /></Link><p>Practise the conversation before the real one.</p><p className="trace-small">An educational prototype built for the AI Educathon 2026 at Antonine University.</p></div>
+    <div><h4>Product</h4><Link to="/practice">Practise</Link><Link to="/how-it-works">How it works</Link><Link to="/how-it-works">Scoring</Link></div>
+    <div><h4>Rooms</h4>{DISCIPLINES.map((d) => <Link key={d} to="/practice/$category" params={{ category: SLUG[d] }}>{d}</Link>)}</div>
+    <div><h4>About</h4><Link to="/about">For instructors</Link><Link to="/about">Responsible AI</Link><Link to="/faq">FAQ</Link><p className="trace-small">Clinical content is a draft requiring expert review.</p></div>
+  </footer></div>;
+}
+export function PageIntro({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+  return <div className="trace-lib-head">{eyebrow && <p className="trace-kicker">{eyebrow}</p>}<h1>{title}</h1>{children && <div className="mt-3 max-w-2xl text-muted-foreground">{children}</div>}</div>;
 }

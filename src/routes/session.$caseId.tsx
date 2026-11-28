@@ -1,16 +1,16 @@
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Lightbulb, Play, Send } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, Mic, MicOff, Play, Send, List } from "lucide-react";
 import { getCase } from "@/lib/cases";
-import { goalReached } from "@/lib/meter";
-import { Avatar, CAT, Meter, SLUG, VitalsPanel, patientOf } from "@/components/bedside/kit";
+import { goalReached, meterTone } from "@/lib/meter";
+import { SLUG, patientOf } from "@/components/bedside/kit";
 import { NoSession } from "@/components/bedside/case-card";
 import { useSession } from "@/components/bedside/session-store";
 import { PatientVoice } from "@/components/bedside/patient-voice";
 import { VoiceConversation } from "@/components/bedside/voice-conversation";
 
 export const Route = createFileRoute("/session/$caseId")({
-  head: () => ({ meta: [{ title: "Session — Bedside" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Consultation room — TRACE" }, { name: "robots", content: "noindex" }] }),
   component: SessionPage,
 });
 
@@ -21,95 +21,48 @@ function SessionPage() {
   const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const [voice, setVoice] = useState<"female" | "male">(c?.voice ?? "female");
+  const [phase, setPhase] = useState("off");
+  const [transcript, setTranscript] = useState(false);
+  const continueButton = useRef<HTMLButtonElement>(null);
   const live = session && session.caseId === caseId ? session : null;
   const started = !!live && live.notes.length > 0;
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [live?.msgs.length, pending]);
-
-  useBlocker({
-    shouldBlockFn: ({ next }) => {
-      if (!started || next.pathname === `/report/${caseId}` || next.pathname === `/session/${caseId}`) return false;
-      return !window.confirm("Leave this session? Your progress will be lost.");
-    },
-    enableBeforeUnload: started,
-  });
+  useEffect(() => { if (live?.assistant) continueButton.current?.focus(); }, [live?.assistant]);
+  useBlocker({ shouldBlockFn: ({ next }) => {
+    if (!started || next.pathname === `/report/${caseId}` || next.pathname === `/session/${caseId}`) return false;
+    return !window.confirm("Leave this session? Your progress will be lost on refresh.");
+  }, enableBeforeUnload: started });
 
   if (!c) return <div className="px-4 py-16"><NoSession title="Case not found" /></div>;
-  if (!live) return (
-    <div className="px-4 py-16">
-      <NoSession title="No active session" />
-      <p className="mt-4 text-center text-sm"><button onClick={() => start(c.id)} className="font-semibold text-primary hover:underline">Start “{c.title}” from the beginning</button></p>
+  if (!live) return <div className="px-4 py-16"><NoSession title="No active session" /><p className="mt-4 text-center"><button onClick={() => start(c.id)} className="trace-btn trace-primary">Start “{c.title}”</button></p></div>;
+  const p = patientOf(c);
+  const reply = live.msgs.filter((m) => m.role === "ai").at(-1)?.text ?? "";
+  const lastStudent = live.msgs.filter((m) => m.role === "student").at(-1)?.text;
+  const lastNote = live.notes.at(-1);
+  const tone = meterTone(live.meter, c.goal_value, c.direction);
+  const colour = `var(--trace-${tone === "good" ? "mint" : tone === "warn" ? "amber" : "coral"})`;
+  const improved = !!lastNote && lastNote.delta * (c.direction === "lower_is_better" ? -1 : 1) > 0;
+  const goalText = `${c.direction === "lower_is_better" ? "Lower" : "Higher"} is better. Goal ${c.goal_value}.`;
+  const submit = () => { const text = draft.trim(); if (!text || pending || live.assistant) return; setDraft(""); send(text, (m) => setDraft(m)); };
+  const phaseLabel = live.assistant ? "Paused by the Assistant" : pending ? "The patient is thinking…" : phase === "listening" ? "Listening to you…" : phase === "speaking" ? `${c.discipline === "ER" ? "Nurse Sam" : p.name} is speaking` : `${c.discipline === "ER" ? "Nurse Sam" : p.name} is waiting`;
+  const points = live.history.map((v, i) => `${live.history.length > 1 ? i * 220 / (live.history.length - 1) : 0},${42 - v * .38}`).join(" ");
+
+  return <section className={`trace-session trace-on ${c.discipline === "ER" ? "trace-er" : ""}`} style={{ "--trace-c": `var(--trace-${c.discipline === "Physiotherapy" ? "physio" : c.discipline === "General Medicine" ? "gp" : c.discipline === "ER" ? "er" : "nutri"})` } as CSSProperties}>
+    <header className="trace-s-top"><Link className="trace-back" to="/practice/$category" params={{ category: SLUG[c.discipline] }} aria-label="Back to case library"><ArrowLeft size={18} /></Link><h1>{p.name}{p.age && `, ${p.age}`}<span className="trace-chip">{c.discipline}</span></h1><p className="trace-goal">Goal: {c.meter_name.toLowerCase()} {c.direction === "lower_is_better" ? "down" : "up"} to {c.goal_value}</p><button className="trace-end" disabled={pending} onClick={() => navigate({ to: "/report/$caseId", params: { caseId } })}>End & see report</button></header>
+    {live.vitals && <div className="trace-vitals" aria-label="Simulated vitals"><div><small>Heart rate</small><b>{live.vitals.hr}<span>bpm</span></b></div><div><small>Blood pressure</small><b>{live.vitals.bp}<span>mmHg</span></b></div><div><small>SpO₂</small><b>{live.vitals.spo2}<span>%</span></b></div><svg viewBox="0 0 600 40" aria-hidden="true"><path d="M0 20h70l8-14 9 28 8-14h95l8-14 9 28 8-14h95l8-14 9 28 8-14h95l8-14 9 28 8-14h70" /></svg></div>}
+    <div className="trace-stage">
+      <aside className="trace-rail"><div className="trace-box"><h4>Turn</h4><b>{live.notes.length} completed</b><p className="mt-2">{c.title}</p></div>
+        <div className="trace-box"><VoiceConversation enabled={voiceOn} onToggle={setVoiceOn} onPhaseChange={setPhase} compact reply={reply} replyKey={`${c.id}:${live.msgs.length}`} assistantOpen={!!live.assistant} pending={pending} voice={voice} onSend={(text) => send(text, (m) => setDraft(m))} /></div>
+        <div className="trace-box"><label className="flex flex-wrap items-center gap-2">Patient voice<select aria-label="Patient voice" className="rounded-full border px-3 py-1" value={voice} onChange={(e) => setVoice(e.target.value as "female" | "male")}><option value="female">Female</option><option value="male">Male</option></select></label><details className="mt-4"><summary>Read reply & audio options</summary><PatientVoice key={c.id} text={reply} selectedVoice={voice} onVoiceChange={setVoice} hideVoiceSelector /></details></div>
+        <div className="trace-box"><h4>Scoring</h4><p>Graded against this case’s answer key.</p><Link to="/how-it-works" className="underline">How scoring works</Link></div><p className="trace-draft">Clinical content and feedback are drafts requiring expert review.</p>
+      </aside>
+      <div className="trace-centre"><div className={`trace-orb ${live.assistant ? "trace-held" : phase === "speaking" ? "trace-speaking" : ""}`} style={{ "--trace-o": colour } as CSSProperties} aria-hidden="true" /><p className="trace-who" aria-live="polite">{phaseLabel}</p><div className="trace-caption" aria-live="polite">{pending ? "…" : `“${reply}”`}</div>{lastStudent && <p className="trace-said">You said: <b>“{lastStudent}”</b></p>}{goalReached(live.meter, c.goal_value, c.direction) && <p className="trace-status">Goal reached. End the session when you’re ready for your debrief.</p>}</div>
+      <aside className="trace-gauge" data-testid="meter" style={{ "--trace-g": colour } as CSSProperties}><h4>{c.meter_name}</h4><svg viewBox="0 0 220 124" aria-hidden="true"><path className="trace-track" d="M18 112a92 92 0 0 1 184 0" /><path className="trace-fill" d="M18 112a92 92 0 0 1 184 0" strokeDasharray="289" strokeDashoffset={289 * (1 - live.meter / 100)} /></svg><div className="trace-val">{live.meter}</div>{lastNote && <span className={`trace-delta ${improved ? "trace-good" : ""}`}>{lastNote.delta > 0 ? "+" : ""}{lastNote.delta} this turn</span>}<p>{goalText}</p><svg className="trace-spark" viewBox="0 0 220 44" preserveAspectRatio="none" aria-label="Meter history"><line x1="0" y1={42 - c.goal_value * .38} x2="220" y2={42 - c.goal_value * .38} /><polyline points={points} /></svg></aside>
     </div>
-  );
-
-  const p = patientOf(c); const S = CAT[c.discipline];
-  const submit = () => { const t = draft.trim(); if (!t || pending) return; setDraft(""); send(t, (m) => setDraft(m)); };
-  const placeholder = c.discipline === "ER" ? "Type your action, e.g. 'Check airway'" : c.discipline === "Nutrition" ? "Ask a question or propose a plan" : "Say something to the patient";
-  const lastNote = live.notes[live.notes.length - 1];
-  const goalText = `${c.direction === "lower_is_better" ? "Bring" : "Raise"} ${c.meter_name.toLowerCase()} ${c.direction === "lower_is_better" ? "down" : "up"} to ${c.goal_value}`;
-
-  return (
-    <div className="bg-secondary/40">
-      <div className="border-b bg-card">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">
-          <Link to="/practice/$category" params={{ category: SLUG[c.discipline] }} aria-label="Back to case library" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition hover:bg-secondary"><ArrowLeft className="h-5 w-5" /></Link>
-          <Avatar text={p.initials} d={c.discipline} size="h-10 w-10" />
-          <div className="min-w-0 flex-1">
-            <h1 className="flex items-center gap-2"><span className="truncate font-bold">{p.name}{p.age && `, ${p.age}`}</span><span className={`hidden shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold sm:inline ${S.soft} ${S.text}`}>{c.discipline}</span></h1>
-            <p className="truncate text-xs text-muted-foreground">Goal: {goalText}</p>
-          </div>
-          <button onClick={() => navigate({ to: "/report/$caseId", params: { caseId } })} className="h-10 shrink-0 rounded-xl border px-3 text-sm font-semibold transition hover:bg-secondary">End & see report</button>
-        </div>
-      </div>
-
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px]">
-        <div className="lg:hidden"><Meter c={c} value={live.meter} delta={lastNote?.delta} k={live.notes.length} /></div>
-        <div className="flex min-w-0 flex-col gap-3">
-          <p className="text-sm text-muted-foreground">Clinical content and feedback are drafts requiring expert review.</p>
-          {live.vitals && <VitalsPanel v={live.vitals} />}
-          <VoiceConversation
-            enabled={voiceOn}
-            onToggle={setVoiceOn}
-            reply={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""}
-            replyKey={`${c.id}:${live.msgs.length}`}
-            assistantOpen={!!live.assistant}
-            pending={pending}
-            voice={c.voice}
-            onSend={(t) => send(t, (m) => setDraft(m))}
-          />
-          {!voiceOn && <PatientVoice key={c.id} text={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""} />}
-          {goalReached(live.meter, c.goal_value, c.direction) && <p className="rounded-xl bg-good/15 p-3 text-sm font-medium">Goal reached. You can end the case and see your report.</p>}
-          <div className="flex min-h-[360px] flex-1 flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5" aria-live="polite">
-            {live.msgs.map((x, i) => x.role === "student" ? (
-              <div key={i} className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-primary-foreground">{x.text}</div>
-            ) : (
-              <div key={i} className="flex max-w-[85%] items-end gap-2"><Avatar text={p.initials} d={c.discipline} size="h-8 w-8" /><div className="min-w-0 rounded-2xl rounded-bl-md bg-secondary px-4 py-2.5">{x.text}</div></div>
-            ))}
-            {pending && <div className="flex items-end gap-2"><Avatar text={p.initials} d={c.discipline} size="h-8 w-8" /><div className="flex gap-1 rounded-2xl bg-secondary px-4 py-3.5" aria-label="Typing">{[0, 1, 2].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 150}ms` }} />)}</div></div>}
-            <div ref={end} />
-          </div>
-          {live.error && <p className="text-sm text-destructive">{live.error}</p>}
-          <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="sticky bottom-2 flex gap-2 rounded-2xl border bg-card p-2 shadow-soft">
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label="Your message" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-base outline-hidden" />
-            <button disabled={pending} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"><Send className="h-5 w-5" /></button>
-          </form>
-        </div>
-        <aside className="hidden lg:block"><div className="sticky top-20"><Meter vertical c={c} value={live.meter} delta={lastNote?.delta} k={live.notes.length} /></div></aside>
-      </div>
-
-      {live.assistant && (
-        <div role="alert" className="animate-slide-in fixed bottom-20 right-4 z-30 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-l-4 border-l-purple bg-card p-5 shadow-soft">
-          <div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-purple-soft"><Lightbulb className="h-5 w-5 text-purple" /></div><strong className="text-purple">Assistant</strong>{voiceOn && <span className="ml-auto rounded-full bg-purple-soft px-2 py-0.5 text-xs font-semibold text-purple">Patient paused</span>}</div>
-          <dl className="mt-3 space-y-3 text-sm">
-            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">What you said</dt><dd className="mt-0.5 italic">“{live.assistant.quote}”</dd></div>
-            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Why it's a problem</dt><dd className="mt-0.5">{live.assistant.why}</dd></div>
-            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Try instead</dt><dd className="mt-0.5">{live.assistant.better}</dd></div>
-          </dl>
-          <button onClick={dismissAssistant} className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-purple text-sm font-semibold text-primary-foreground transition hover:opacity-90">{voiceOn ? <><Play className="h-4 w-4" /> Continue</> : "Got it"}</button>
-        </div>
-      )}
-    </div>
-  );
+    {live.error && <p role="status" className="trace-error">{live.error}</p>}
+    {transcript && <section className="trace-transcript" aria-label="Conversation transcript"><h2>Conversation transcript</h2>{live.msgs.map((m, i) => <p key={i}><b>{m.role === "student" ? "You" : c.discipline === "ER" ? "Nurse Sam" : p.name}</b>{m.text}</p>)}</section>}
+    <div className="trace-dock"><form className="trace-type" onSubmit={(e) => { e.preventDefault(); submit(); }}><input aria-label="Your message" placeholder={c.discipline === "ER" ? "Or type your action" : "Or type what you would say"} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} disabled={pending || !!live.assistant} /><button className="trace-round" aria-label="Send" disabled={pending || !!live.assistant || !draft.trim()}><Send size={19} /></button></form><div className="trace-mic"><button type="button" aria-label={voiceOn ? "Stop voice conversation" : "Start voice conversation"} aria-pressed={voiceOn} disabled={!!live.assistant} onClick={() => setVoiceOn(!voiceOn)}>{voiceOn ? <MicOff /> : <Mic />}</button><span className="trace-mic-label">{voiceOn ? phaseLabel : "Start voice conversation"}</span></div><div className="trace-right"><button type="button" className="trace-round" aria-label="Show transcript" aria-pressed={transcript} onClick={() => setTranscript(!transcript)}><List size={20} /></button></div></div>
+    <button className="trace-transcript-toggle" aria-expanded={transcript} onClick={() => setTranscript(!transcript)}>{transcript ? "Hide conversation transcript" : "Show conversation transcript"}</button>
+    {live.assistant && <div className="trace-pause" role="dialog" aria-modal="true" aria-labelledby="assistant-title" onKeyDown={(e) => { if (e.key === "Tab") { e.preventDefault(); continueButton.current?.focus(); } }}><div className="trace-pause-card"><div className="trace-state"><span className="trace-bars"><i /><i /></span>Session paused. The patient is waiting.</div><h2 id="assistant-title">The Assistant stepped in</h2><dl><dt>What you said</dt><dd className="trace-q">“{live.assistant.quote}”</dd><dt>Why it’s a problem</dt><dd>{live.assistant.why}</dd><dt>Try instead</dt><dd className="trace-t">{live.assistant.better}</dd></dl><button ref={continueButton} onClick={dismissAssistant} className="trace-btn"><Play size={18} />{voiceOn ? "Continue and hear the reply" : "Continue"}</button><p className="trace-foot">Feedback follows the case’s answer key. Draft requiring expert review.</p></div></div>}
+  </section>;
 }

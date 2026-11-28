@@ -84,14 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bedside — AI patient practice" },
+      { title: "TRACE — AI patient practice" },
       { name: "description", content: "Practise patient cases with an AI patient and live feedback." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Bedside — AI patient practice" },
+      { property: "og:title", content: "TRACE — AI patient practice" },
       { property: "og:description", content: "Practise patient cases with an AI patient and live feedback." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -100,8 +98,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
     ],
   }),
   shellComponent: RootShell,
@@ -126,14 +124,15 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const inSession = useLocation({ select: (location) => location.pathname.startsWith("/session/") });
 
   return (
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
         <div className="flex min-h-screen flex-col overflow-x-hidden">
-          <SiteHeader />
+          {!inSession && <SiteHeader />}
           <RouteFrame />
-          <SiteFooter />
+          {!inSession && <SiteFooter />}
         </div>
       </SessionProvider>
     </QueryClientProvider>

@@ -6,9 +6,9 @@ import { PageIntro } from "@/components/bedside/layout";
 export const Route = createFileRoute("/faq")({
   head: () => ({
     meta: [
-      { title: "FAQ — Bedside" },
-      { name: "description", content: "Answers about Bedside: who it's for, how scoring works, what ends a session and how to use it responsibly." },
-      { property: "og:title", content: "FAQ — Bedside" },
+      { title: "FAQ — TRACE" },
+      { name: "description", content: "Answers about TRACE: who it's for, how scoring works, what ends a session and how to use it responsibly." },
+      { property: "og:title", content: "FAQ — TRACE" },
       { property: "og:url", content: "/faq" },
     ],
     links: [{ rel: "canonical", href: "/faq" }],

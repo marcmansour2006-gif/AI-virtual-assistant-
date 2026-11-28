@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./trace.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,8 +31,8 @@
  */
 
 @theme inline {
-  --font-display: "Inter", system-ui, sans-serif;
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
   --color-purple: var(--purple);
   --color-purple-soft: var(--purple-soft);
   --color-cat-physio: var(--cat-physio);

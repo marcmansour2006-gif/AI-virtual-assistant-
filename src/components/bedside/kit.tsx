@@ -26,12 +26,12 @@ export function Avatar({ text, d, size = "h-11 w-11" }: { text: string; d: Disci
 }
 
 export const FAQ: [string, string][] = [
-  ["What is Bedside?", "An AI patient simulator where health students practise patient conversations, emergency decisions and nutrition planning, with instant simulated feedback."],
+  ["What is TRACE?", "An AI patient simulator where health students practise patient conversations, emergency decisions and nutrition planning, with instant simulated feedback."],
   ["Who is it designed for?", "Health students practising patient encounters, and educators exploring case-based learning."],
   ["How does scoring work?", "Each case has a meter and a list of expected steps in priority order. The AI compares each message only against those steps and the case's listed mistakes, and moves the meter. It is simulation feedback, not a validated clinical assessment."],
   ["What ends a session?", "You end a session yourself by selecting “End & see report”. When the meter reaches its goal, a message tells you that you can finish."],
   ["Do I need an account?", "No. There is no sign-up; just pick a case and start."],
-  ["Can I use real patient information?", "No. Use fictional information only. All patients in Bedside are fictional."],
+  ["Can I use real patient information?", "No. Use fictional information only. All patients in TRACE are fictional."],
 ];
 export const SKILL: Record<Discipline, string> = {
   Physiotherapy: "Explain and reassure.",
