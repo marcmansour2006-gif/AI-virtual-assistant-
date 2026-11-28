@@ -511,3 +511,8 @@ details[open]>p{animation:trace-drop .22s ease-out}
 @keyframes trace-ai-drift{to{transform:translate(-60px,50px)}}
 @keyframes trace-ai-pop{50%{transform:scale(1.12)}}
 @media(max-width:900px){.trace-session .trace-side{order:-1}}
+
+/* Home preview card: no tagline, slightly quicker hand-over between patients */
+.trace-room.trace-mini{padding-top:34px}
+.trace-room.trace-mini .trace-caption{animation:trace-fade .28s ease-out}
+.trace-room.trace-mini .trace-dbar i{transition:width .6s cubic-bezier(.2,.8,.2,1)}

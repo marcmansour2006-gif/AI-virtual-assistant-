@@ -12,7 +12,7 @@ function Home() {
   const [example, setExample] = useState(1);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setExample((i) => (i + 1) % CASES.length), 6000);
+    const timer = window.setInterval(() => setExample((i) => (i + 1) % CASES.length), 4200);
     return () => window.clearInterval(timer);
   }, []);
   const demo = CASES[example]!;
@@ -23,7 +23,7 @@ function Home() {
         <div className="trace-cta"><Link to="/practice" className="trace-btn trace-primary">Choose a patient</Link><Link to="/how-it-works" className="trace-btn trace-line">See how it works</Link></div>
         <ul className="trace-facts"><li><b>4</b>clinical rooms</li><li><b>Voice</b>or text</li><li><b>English</b>and French</li><li><b>Fictional</b>patients only</li></ul>
       </div>
-      <figure className="trace-room trace-mini"><figcaption className="trace-tagline">Illustrative preview · clinical draft</figcaption><div className="trace-orb trace-small" aria-hidden="true" /><p className="trace-who">{demo.discipline} · {demo.title}</p><div className="trace-caption" key={demo.id}>“{demo.opening}”</div><div className="trace-dm"><span>{demo.meter_name}</span><div className="trace-dbar"><i style={{ width: `${demo.start_value}%` }} /></div><b>{demo.start_value}</b></div></figure>
+      <figure className="trace-room trace-mini"><div className="trace-orb trace-small" aria-hidden="true" /><p className="trace-who">{demo.discipline} · {demo.title}</p><div className="trace-caption" key={demo.id}>“{demo.opening}”</div><div className="trace-dm"><span>{demo.meter_name}</span><div className="trace-dbar"><i style={{ width: `${demo.start_value}%` }} /></div><b>{demo.start_value}</b></div></figure>
     </section></div>
     <div className="trace-ecg" aria-hidden="true"><svg viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 30h260l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h200l14-20 16 40 14-20h180" /></svg></div>
     <div className="trace-wrap">
