@@ -438,3 +438,4 @@ details[open]>p{animation:trace-drop .22s ease-out}
 .trace-session .trace-mic button.trace-mic-end svg{width:14px;height:14px}
 .trace-session .trace-stage{align-items:start}
 .trace-labs td{white-space:nowrap}
+.trace-session .trace-centre{align-self:start}
