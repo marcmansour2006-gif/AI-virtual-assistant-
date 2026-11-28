@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", async (original) => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => vi.fn() }));
-vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn() }));
+vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn(), transcribeSpeech: vi.fn() }));
 vi.mock("@/components/bedside/session-store", () => ({
   useSession: () => ({
     session: { caseId: "physio-knee", msgs: [{ role: "ai", text: "Hello." }], meter: 70, vitals: null, notes: [], assistant: null, history: [70], error: null },

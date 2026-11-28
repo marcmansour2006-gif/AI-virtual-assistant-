@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { generatePatientSpeech } from "../lib/speech.server";
+import { generatePatientSpeech, transcribeStudentSpeech } from "../lib/speech.server";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
@@ -48,6 +48,31 @@ describe("Patient speech server", () => {
     const result = await generatePatientSpeech("Hello.", "female");
     expect(result).toHaveProperty("error");
     expect(JSON.stringify(result)).not.toContain("secret provider details");
+    expect(JSON.stringify(result)).not.toContain("test-key");
+  });
+
+  it("transcribes speech with ElevenLabs, falling back to the older model name if the first is rejected", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "test-key");
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 422 }))
+      .mockResolvedValueOnce(Response.json({ text: "Tell me about the  headaches. (coughs)" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const audio = Buffer.from(new Uint8Array(2000)).toString("base64");
+    const result = await transcribeStudentSpeech(audio, "audio/webm", "en");
+    expect(fetchMock.mock.calls[0]![0]).toBe("https://api.elevenlabs.io/v1/speech-to-text");
+    expect((fetchMock.mock.calls[0]![1].body as FormData).get("model_id")).toBe("scribe_v2");
+    expect((fetchMock.mock.calls[1]![1].body as FormData).get("model_id")).toBe("scribe_v1");
+    expect(result).toEqual({ text: "Tell me about the headaches." });
+  });
+
+  it("explains a blocked free plan without leaking the key", async () => {
+    vi.stubEnv("ELEVENLABS_API_KEY", "test-key");
+    vi.stubEnv("ELEVENLABS_VOICE_ID_FEMALE", "female-id");
+    const blocked = () => Response.json({ detail: { status: "detected_unusual_activity", message: "Unusual activity detected. Free Tier usage disabled." } }, { status: 401 });
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => blocked()));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const result = await generatePatientSpeech("Hello.", "female");
+    expect(JSON.stringify(result)).toContain("blocked free-plan use");
     expect(JSON.stringify(result)).not.toContain("test-key");
   });
 });

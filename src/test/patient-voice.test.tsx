@@ -4,7 +4,7 @@ import { PatientVoice } from "../components/bedside/patient-voice";
 
 const { speechRequest } = vi.hoisted(() => ({ speechRequest: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => speechRequest }));
-vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn() }));
+vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn(), transcribeSpeech: vi.fn() }));
 
 const synth = {
   getVoices: () => [

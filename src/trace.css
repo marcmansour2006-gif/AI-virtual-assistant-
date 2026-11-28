@@ -19,9 +19,9 @@
   --trace-display:'Bricolage Grotesque',system-ui,sans-serif;
   --trace-body:'Instrument Sans',system-ui,sans-serif;
 }
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box}
 body{font-family:var(--trace-body);background:var(--trace-paper);color:var(--trace-ink);line-height:1.5;-webkit-font-smoothing:antialiased}
-button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+@layer base{button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}}
 :focus-visible{outline:3px solid var(--trace-iris);outline-offset:2px}
 .trace-wrap{max-width:1180px;margin:0 auto;padding:0 28px}
 .trace-screen{display:none}.trace-screen.trace-on{display:block}

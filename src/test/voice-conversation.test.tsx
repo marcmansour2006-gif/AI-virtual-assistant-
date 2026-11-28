@@ -4,7 +4,7 @@ import { VoiceConversation } from "../components/bedside/voice-conversation";
 
 const { speechRequest } = vi.hoisted(() => ({ speechRequest: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => speechRequest }));
-vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn() }));
+vi.mock("@/lib/speech.functions", () => ({ patientSpeech: vi.fn(), transcribeSpeech: vi.fn() }));
 
 const synth = { getVoices: () => [], speak: vi.fn(), cancel: vi.fn(), pause: vi.fn(), resume: vi.fn() };
 class FakeRecognition { lang = ""; continuous = false; interimResults = false; onresult = null; onerror = null; onend = null; start = vi.fn(); stop = vi.fn(); abort = vi.fn(); }

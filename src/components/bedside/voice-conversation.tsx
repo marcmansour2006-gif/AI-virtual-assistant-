@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Mic, MicOff, Pause, Play } from "lucide-react";
-import { patientSpeech } from "@/lib/speech.functions";
+import { patientSpeech, transcribeSpeech } from "@/lib/speech.functions";
 
 type Phase = "off" | "listening" | "thinking" | "speaking" | "paused" | "idle";
 type Lang = "en-US" | "fr-FR";
@@ -22,6 +22,19 @@ function getRecognition(): RecognitionCtor | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+function canRecord(): boolean {
+  return typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia
+    && (typeof AudioContext !== "undefined");
+}
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.readAsDataURL(blob);
+  });
 }
 
 const FEMALE = /\b(zira|aria|jenny|sara|susan|hazel|samantha|victoria|karen|moira|tessa|ava|allison|sonia|libby|sophie|eloise|amelie|denise|julie)\b/i;
@@ -55,12 +68,20 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   const [note, setNote] = useState("");
   const [lang, setLang] = useState<Lang>("en-US");
   const [useEleven, setUseEleven] = useState(true);
+  /** "accurate" records the microphone and transcribes with ElevenLabs; "browser" uses the browser's own recognition. */
+  const [engine, setEngine] = useState<"accurate" | "browser">(() => (canRecord() ? "accurate" : "browser"));
+  const [level, setLevel] = useState(0);
   const rec = useRef<Recognition | null>(null);
+  const mic = useRef<{ stream: MediaStream; ctx: AudioContext; analyser: AnalyserNode } | null>(null);
+  const capture = useRef<{ recorder: MediaRecorder; timer: number; finish: () => void } | null>(null);
+  const transcribe = useServerFn(transcribeSpeech);
   const audio = useRef<HTMLAudioElement | null>(null);
   const played = useRef<string>("");
   const alive = useRef(false);
+  const manualFinish = useRef<() => void>(() => undefined);
+  const busy = useRef(false); // true while a recording is being transcribed
   const speak = useServerFn(patientSpeech);
-  const supported = getRecognition() !== null;
+  const supported = getRecognition() !== null || canRecord();
   useEffect(() => { onPhaseChange?.(phase); }, [phase, onPhaseChange]);
 
   const stopAudio = () => {
@@ -70,31 +91,44 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   };
   const stopListening = () => {
     if (rec.current) { rec.current.onend = null; rec.current.abort(); rec.current = null; }
-    setInterim("");
+    if (capture.current) {
+      const c = capture.current; capture.current = null;
+      window.clearInterval(c.timer);
+      c.recorder.ondataavailable = null; c.recorder.onstop = null;
+      if (c.recorder.state !== "inactive") c.recorder.stop();
+    }
+    setInterim(""); setLevel(0);
+  };
+  const releaseMic = () => {
+    mic.current?.stream.getTracks().forEach((t) => t.stop());
+    void mic.current?.ctx.close().catch(() => undefined);
+    mic.current = null;
   };
 
-  const listen = useCallback(() => {
+  /** Browser recognition: keeps listening through short pauses and sends after ~1.4 s of silence. */
+  const listenBrowser = useCallback(() => {
     const Ctor = getRecognition();
     if (!Ctor || !alive.current) return;
     stopListening();
     const r = new Ctor();
-    r.lang = lang; r.continuous = false; r.interimResults = true;
-    let sent = false;
+    r.lang = lang; r.continuous = true; r.interimResults = true;
+    let sent = false; let finals = ""; let latest = ""; let timer = 0;
+    const flush = () => {
+      const text = latest.trim();
+      if (!text || sent) return;
+      sent = true; rec.current = null; r.onend = null; r.stop();
+      setInterim(""); setPhase("thinking"); onSend(text);
+    };
     r.onresult = (e) => {
-      let text = ""; let final = false;
+      let interimText = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        text += e.results[i]![0].transcript;
-        if (e.results[i]!.isFinal) final = true;
+        const piece = e.results[i]![0].transcript;
+        if (e.results[i]!.isFinal) finals += `${piece} `; else interimText += piece;
       }
-      setInterim(text);
-      if (final && text.trim() && !sent) {
-        sent = true;
-        rec.current = null;
-        r.stop();
-        setInterim("");
-        setPhase("thinking");
-        onSend(text.trim());
-      }
+      latest = `${finals}${interimText}`;
+      setInterim(latest.trim());
+      window.clearTimeout(timer);
+      timer = window.setTimeout(flush, 1400);
     };
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
@@ -102,11 +136,94 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
         alive.current = false; onToggle(false);
       }
     };
-    // Silence ends recognition: restart while still waiting for the student.
-    r.onend = () => { if (!sent && alive.current && rec.current === r) setTimeout(() => alive.current && listen(), 250); };
+    r.onend = () => {
+      if (sent || !alive.current || rec.current !== r) return;
+      if (latest.trim()) flush(); else setTimeout(() => alive.current && listenBrowser(), 250);
+    };
     rec.current = r;
+    manualFinish.current = flush;
     try { r.start(); setPhase("listening"); } catch { /* already started */ }
   }, [lang, onSend, onToggle]);
+
+  /** Accurate mode: record the microphone, detect the end of speech, transcribe with ElevenLabs. */
+  const listenAccurate = useCallback(async () => {
+    if (!alive.current) return;
+    stopListening();
+    try {
+      if (!mic.current) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        if (!alive.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        mic.current = { stream, ctx, analyser };
+      }
+    } catch {
+      setNote("Microphone access was blocked. Allow the microphone in the browser, or type instead.");
+      alive.current = false; onToggle(false); return;
+    }
+    const { stream, ctx, analyser } = mic.current;
+    if (ctx.state === "suspended") await ctx.resume().catch(() => undefined);
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) ?? "";
+    const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    const samples = new Uint8Array(analyser.fftSize);
+    const started = Date.now();
+    let floor = 0.012; let spoke = false; let voicedMs = 0; let lastVoice = 0; let done = false;
+
+    const finish = () => { if (done) return; done = true; window.clearInterval(timer); if (recorder.state !== "inactive") recorder.stop(); };
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = async () => {
+      if (capture.current?.recorder === recorder) capture.current = null;
+      setLevel(0);
+      if (!alive.current) return;
+      if (!spoke) { void listenAccurate(); return; }
+      setPhase("thinking"); setInterim("Transcribing what you said…");
+      const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+      busy.current = true;
+      let result: { text?: string; error?: string };
+      try {
+        const audio64 = await blobToBase64(blob);
+        result = await transcribe({ data: { audio: audio64, mime: blob.type, language: lang === "fr-FR" ? "fr" : "en" } });
+      } catch { result = { error: "Transcription could not be reached." }; }
+      busy.current = false;
+      if (!alive.current) return;
+      setInterim("");
+      if (result.error) {
+        // Keep the conversation going with the browser's recognition instead.
+        if (!getRecognition()) { setNote(`${result.error} Please type instead.`); setPhase("idle"); return; }
+        setNote(`${result.error} Using the browser's speech recognition instead.`);
+        setEngine("browser");
+        return;
+      }
+      const text = (result.text ?? "").trim();
+      if (!text) { setNote("I didn't catch that. Please say it again."); void listenAccurate(); return; }
+      setNote(""); onSend(text);
+    };
+    const timer = window.setInterval(() => {
+      analyser.getByteTimeDomainData(samples);
+      let sum = 0;
+      for (let i = 0; i < samples.length; i++) { const v = (samples[i]! - 128) / 128; sum += v * v; }
+      const rms = Math.sqrt(sum / samples.length);
+      const now = Date.now();
+      // Learn the room's background noise for the first 400 ms, then keep tracking it slowly.
+      if (now - started < 400) floor = Math.min(0.04, Math.max(floor, rms * 1.1)); else if (!spoke) floor = Math.min(0.04, floor * 0.97 + rms * 0.03);
+      const threshold = Math.max(0.02, floor * 2.2);
+      setLevel(Math.min(1, rms / 0.25));
+      if (rms > threshold) { voicedMs += 80; lastVoice = now; if (voicedMs >= 240) spoke = true; }
+      if (spoke && now - lastVoice > 1300) finish();            // end of the sentence
+      else if (spoke && now - started > 45_000) finish();        // very long answer
+      else if (!spoke && now - started > 20_000) finish();       // silence: start a fresh recording
+    }, 80);
+    capture.current = { recorder, timer, finish };
+    manualFinish.current = () => { spoke = true; finish(); };
+    recorder.start();
+    setPhase("listening");
+  }, [lang, onSend, onToggle, transcribe]);
+
+  const listen = useCallback(() => {
+    if (engine === "accurate" && canRecord()) void listenAccurate(); else listenBrowser();
+  }, [engine, listenAccurate, listenBrowser]);
 
   const afterSpeech = useCallback(() => {
     audio.current = null;
@@ -158,9 +275,9 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   // Turn the loop on/off.
   useEffect(() => {
     alive.current = enabled;
-    if (!enabled) { stopListening(); stopAudio(); setPhase("off"); return; }
+    if (!enabled) { stopListening(); stopAudio(); releaseMic(); setPhase("off"); return; }
     played.current = ""; // the current reply (e.g. the opening line) is spoken first
-    return () => { alive.current = false; stopListening(); stopAudio(); };
+    return () => { alive.current = false; stopListening(); stopAudio(); releaseMic(); };
   }, [enabled]);
 
   // Drive the loop from the conversation state.
@@ -173,9 +290,15 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     if (reply) void play(reply); else listen();
   }, [enabled, pending, replyKey, assistantOpen, reply, play, listen]);
 
+  // Engine switched (e.g. transcription unavailable): carry on listening with the new engine.
+  useEffect(() => {
+    if (enabled && !pending && !assistantOpen && engine === "browser" && phase === "thinking" && played.current === replyKey) listenBrowser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine]);
+
   // If a send fails, `pending` drops without a new reply: go back to listening.
   useEffect(() => {
-    if (enabled && !pending && phase === "thinking" && played.current === replyKey) listen();
+    if (enabled && !pending && !busy.current && phase === "thinking" && played.current === replyKey) listen();
   }, [enabled, pending, phase, replyKey, listen]);
 
   const label: Record<Phase, string> = {
@@ -221,9 +344,22 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
           <span className={`h-2.5 w-2.5 rounded-full ${dot[phase]}`} /> {label[phase]}
         </span>
       </div>
+      {enabled && phase === "listening" && (
+        <div className="mt-3 flex items-center gap-3">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full bg-primary transition-[width] duration-100" style={{ width: `${Math.round((engine === "accurate" ? level : interim ? 0.6 : 0.05) * 100)}%` }} /></div>
+          <button type="button" onClick={() => manualFinish.current()} className="h-9 rounded-xl border px-3 text-sm font-semibold">Send now</button>
+        </div>
+      )}
+      <label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-medium">
+        Listening
+        <select value={engine} onChange={(e) => setEngine(e.target.value as "accurate" | "browser")} disabled={enabled} className="h-10 rounded-xl border bg-card px-2 text-sm">
+          {canRecord() && <option value="accurate">Accurate (ElevenLabs)</option>}
+          {getRecognition() && <option value="browser">Browser (free)</option>}
+        </select>
+      </label>
       {interim && <p className="mt-2 text-sm italic text-muted-foreground">“{interim}”</p>}
       {note && <p className="mt-2 text-sm text-muted-foreground">{note}</p>}
-      <p className="mt-2 text-xs text-muted-foreground">{voice === "female" ? "Female" : "Male"} AI voice · {useEleven ? "ElevenLabs" : "free browser voice"} · Your speech is converted to text by your browser.</p>
+      <p className="mt-2 text-xs text-muted-foreground">{voice === "female" ? "Female" : "Male"} AI voice · {useEleven ? "ElevenLabs" : "free browser voice"} · {engine === "accurate" ? "Your speech is transcribed by ElevenLabs." : "Your speech is converted to text by your browser."}</p>
     </section>
   );
 }
