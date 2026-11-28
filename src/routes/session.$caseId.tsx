@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowLeft, Mic, MicOff, Play, Send, List } from "lucide-react";
+import { ArrowLeft, FlaskConical, Lightbulb, Mic, MicOff, Play, Send, List, X } from "lucide-react";
 import { getCase } from "@/lib/cases";
 import { goalReached, meterTone } from "@/lib/meter";
 import { SLUG, patientOf } from "@/components/bedside/kit";
@@ -24,6 +24,7 @@ function SessionPage() {
   const voice = c?.voice ?? "female"; // the voice always matches the patient in the case
   const [finishSignal, setFinishSignal] = useState(0);
   const [labsOpen, setLabsOpen] = useState(false);
+  const [coachOpen, setCoachOpen] = useState(false);
   const [lang, setLang] = useState<"en" | "fr">("en");
   const [phase, setPhase] = useState("off");
   const [transcript, setTranscript] = useState(false);
@@ -44,6 +45,7 @@ function SessionPage() {
   const reply = atOpening && lang === "fr" && c.opening_fr ? c.opening_fr : live.msgs.filter((m) => m.role === "ai").at(-1)?.text ?? "";
   const lastStudent = live.msgs.filter((m) => m.role === "student").at(-1)?.text;
   const lastNote = live.notes.at(-1);
+  const flagged = live.notes.filter((n) => n.mistake);
   const tone = meterTone(live.meter, c.goal_value, c.direction);
   const colour = `var(--trace-${tone === "good" ? "mint" : tone === "warn" ? "amber" : "coral"})`;
   const improved = !!lastNote && lastNote.delta * (c.direction === "lower_is_better" ? -1 : 1) > 0;
@@ -66,8 +68,21 @@ function SessionPage() {
     </div>
     {live.error && <p role="status" className="trace-error">{live.error}</p>}
     {transcript && <section className="trace-transcript" aria-label="Conversation transcript"><h2>Conversation transcript</h2>{live.msgs.map((m, i) => <p key={i}><b>{m.role === "student" ? "You" : c.discipline === "ER" ? "Nurse Sam" : p.name}</b>{m.text}</p>)}</section>}
-    <div className="trace-dock"><form className="trace-type" onSubmit={(e) => { e.preventDefault(); submit(); }}><input aria-label="Your message" placeholder={c.discipline === "ER" ? "Or type your action" : "Or type what you would say"} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} disabled={pending || !!live.assistant} /><button className="trace-round" aria-label="Send" disabled={pending || !!live.assistant || !draft.trim()}><Send size={19} /></button></form><div className="trace-mic"><button type="button" className={voiceOn && phase === "listening" ? "trace-mic-live" : ""} aria-label={!voiceOn ? "Start voice conversation" : phase === "listening" ? "Done speaking, send to the patient" : "Tap to speak"} disabled={!!live.assistant || (voiceOn && phase !== "listening" && phase !== "idle")} onClick={() => { if (!voiceOn) setVoiceOn(true); else setFinishSignal((n) => n + 1); }}>{voiceOn && phase === "listening" ? <Send /> : <Mic />}</button><span className="trace-mic-label">{!voiceOn ? "Start voice conversation" : phase === "listening" ? "Recording. Tap to send." : phase === "idle" && !pending && !live.assistant ? "Your turn. Tap the mic to speak." : phaseLabel}</span>{voiceOn && <button type="button" className="trace-mic-end" onClick={() => setVoiceOn(false)}><MicOff size={14} /> End voice conversation</button>}</div><div className="trace-right"><button type="button" className="trace-round" aria-label="Show transcript" aria-pressed={transcript} onClick={() => setTranscript(!transcript)}><List size={20} /></button></div></div>
+    <div className="trace-dock"><form className="trace-type" onSubmit={(e) => { e.preventDefault(); submit(); }}><input aria-label="Your message" placeholder={c.discipline === "ER" ? "Or type your action" : "Or type what you would say"} value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} disabled={pending || !!live.assistant} /><button className="trace-round" aria-label="Send" disabled={pending || !!live.assistant || !draft.trim()}><Send size={19} /></button></form><div className="trace-mic"><button type="button" className={voiceOn && phase === "listening" ? "trace-mic-live" : ""} aria-label={!voiceOn ? "Start voice conversation" : phase === "listening" ? "Done speaking, send to the patient" : "Tap to speak"} disabled={!!live.assistant || (voiceOn && phase !== "listening" && phase !== "idle")} onClick={() => { if (!voiceOn) setVoiceOn(true); else setFinishSignal((n) => n + 1); }}>{voiceOn && phase === "listening" ? <Send /> : <Mic />}</button><span className="trace-mic-label">{!voiceOn ? "Start voice conversation" : phase === "listening" ? "Recording. Tap to send." : phase === "idle" && !pending && !live.assistant ? "Your turn. Tap the mic to speak." : phaseLabel}</span>{voiceOn && <button type="button" className="trace-mic-end" onClick={() => setVoiceOn(false)}><MicOff size={14} /> End voice conversation</button>}</div><div className="trace-right">{c.labs && <button type="button" className="trace-pill" aria-expanded={labsOpen} onClick={() => setLabsOpen(!labsOpen)}><FlaskConical size={18} />{labsOpen ? "Hide blood tests" : "View blood tests"}</button>}<button type="button" className="trace-round" aria-label="Show transcript" aria-pressed={transcript} onClick={() => setTranscript(!transcript)}><List size={20} /></button></div></div>
     <button className="trace-transcript-toggle" aria-expanded={transcript} onClick={() => setTranscript(!transcript)}>{transcript ? "Hide conversation transcript" : "Show conversation transcript"}</button>
+    <div className="trace-coach">
+      {coachOpen && !live.assistant && <div className="trace-coach-card" role="dialog" aria-label="Assistant">
+        <div className="trace-coach-head"><b>Assistant</b><button type="button" aria-label="Close" onClick={() => setCoachOpen(false)}><X size={16} /></button></div>
+        {flagged.length === 0 ? <p>I am following this conversation. If you say or do something the case marks as a mistake, I will pause the session and show you a better way.</p> : <>
+          <p className="trace-coach-count">{flagged.length} point{flagged.length === 1 ? "" : "s"} raised so far. Latest:</p>
+          <p className="trace-q">“{flagged.at(-1)!.mistake!.quote}”</p>
+          <p>{flagged.at(-1)!.mistake!.why}</p>
+          <p className="trace-t">{flagged.at(-1)!.mistake!.better}</p>
+        </>}
+      </div>}
+      <button type="button" className={`trace-coach-orb ${live.assistant ? "trace-coach-active" : ""}`} aria-label="Assistant" aria-expanded={coachOpen} onClick={() => setCoachOpen(!coachOpen)}><Lightbulb size={24} />{flagged.length > 0 && <span className="trace-coach-badge">{flagged.length}</span>}</button>
+      <span className="trace-coach-label">Assistant</span>
+    </div>
     {live.assistant && <div className="trace-pause" role="dialog" aria-modal="true" aria-labelledby="assistant-title" onKeyDown={(e) => { if (e.key === "Tab") { e.preventDefault(); continueButton.current?.focus(); } }}><div className="trace-pause-card"><div className="trace-state"><span className="trace-bars"><i /><i /></span>Session paused. The patient is waiting.</div><h2 id="assistant-title">The Assistant stepped in</h2><dl><dt>What you said</dt><dd className="trace-q">“{live.assistant.quote}”</dd><dt>Why it’s a problem</dt><dd>{live.assistant.why}</dd><dt>Try instead</dt><dd className="trace-t">{live.assistant.better}</dd></dl><button ref={continueButton} onClick={dismissAssistant} className="trace-btn"><Play size={18} />{voiceOn ? "Continue and hear the reply" : "Continue"}</button><p className="trace-foot">Feedback follows the case’s answer key. Draft requiring expert review.</p></div></div>}
   </section>;
 }

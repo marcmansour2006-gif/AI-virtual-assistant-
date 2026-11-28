@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { generatePatientTurn } from "../lib/sim.server";
 
 const input = { caseId: "gp-fatigue", meter: 80, history: [], message: "Hello.", language: "en" as const };
-const turn = { reply: "Hello.", meter_delta: -10, reason: "Introduced the visit.", mistake: null, vitals: null };
+const turn = { reply: "Hello.", meter_delta: 10, reason: "Introduced the visit.", mistake: null, vitals: null };
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("Claude patient integration", () => {
@@ -37,5 +37,15 @@ describe("Claude patient integration", () => {
     const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
     expect(await generatePatientTurn({ ...input, caseId: "missing" })).toHaveProperty("error");
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("Assistant feedback guarantee", () => {
+  it("adds Assistant feedback when a turn moves the meter the wrong way without one", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-secret");
+    const wrong = { reply: "Oh.", meter_delta: -10, reason: "Assumed diet before asking about blood loss.", mistake: null, vitals: null };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ content: [{ type: "text", text: JSON.stringify(wrong) }], stop_reason: "end_turn" })));
+    const result = await generatePatientTurn(input);
+    expect(result).toMatchObject({ mistake: { quote: "Hello.", why: "Assumed diet before asking about blood loss." } });
   });
 });

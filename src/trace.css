@@ -449,3 +449,26 @@ details[open]>p{animation:trace-drop .22s ease-out}
 .trace-session .trace-box input[type=checkbox]:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .trace-session .trace-box select{border-radius:999px;padding:0 12px;cursor:pointer;transition:border-color .18s ease}
 .trace-session .trace-box select:hover{border-color:#fff}
+
+/* The Assistant: a blue circle at the bottom right that watches the conversation */
+.trace-coach{position:fixed;right:24px;bottom:150px;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.trace-session .trace-coach .trace-coach-orb{position:relative;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#7FA8F5,var(--trace-iris) 62%);color:#fff;border:0;box-shadow:0 10px 26px -8px rgba(31,95,208,.9),0 0 0 6px rgba(31,95,208,.18);transition:transform .15s ease,box-shadow .2s ease;animation:trace-coach-idle 4s ease-in-out infinite}
+.trace-session .trace-coach .trace-coach-orb:hover{transform:scale(1.06)}
+.trace-session .trace-coach .trace-coach-orb:active{transform:scale(.96)}
+.trace-session .trace-coach .trace-coach-orb.trace-coach-active{animation:trace-coach-alert .9s ease-in-out infinite;z-index:70}
+.trace-coach-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--trace-coral);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;border:2px solid var(--trace-ink)}
+.trace-coach-label{font-size:12px;font-weight:600;color:#B9CED2;margin-right:8px}
+.trace-coach-card{width:min(340px,calc(100vw - 48px));background:#fff;color:var(--trace-ink);border-radius:20px;border-top:6px solid var(--trace-iris);padding:18px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6);font-size:14px;display:grid;gap:10px;animation:trace-rise .22s cubic-bezier(.2,.8,.2,1)}
+.trace-coach-head{display:flex;justify-content:space-between;align-items:center;color:var(--trace-iris);font-size:15px}
+.trace-session .trace-coach-head button{color:var(--trace-muted);border:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
+.trace-session .trace-coach-head button:hover{background:var(--trace-wash)}
+.trace-coach-count{font-size:12px;color:var(--trace-muted);font-weight:600}
+.trace-coach-card .trace-q{font-style:italic;border-left:3px solid var(--trace-coral);padding-left:10px}
+.trace-coach-card .trace-t{background:var(--trace-iris-soft);border-radius:12px;padding:10px 12px;font-weight:500}
+@keyframes trace-coach-idle{50%{box-shadow:0 10px 26px -8px rgba(31,95,208,.9),0 0 0 10px rgba(31,95,208,.1)}}
+@keyframes trace-coach-alert{50%{transform:scale(1.12);box-shadow:0 10px 26px -8px rgba(31,95,208,.9),0 0 0 16px rgba(31,95,208,.25)}}
+/* Dock pill button (blood tests) */
+.trace-session .trace-pill{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 18px;border-radius:999px;border:1.5px solid var(--trace-ink-3);color:#fff;font-weight:600;font-size:14px;transition:background-color .18s ease,border-color .18s ease,transform .12s ease}
+.trace-session .trace-pill:hover{background:var(--trace-ink-3)}
+.trace-session .trace-pill:active{transform:scale(.97)}
+@media(max-width:900px){.trace-coach{right:14px;bottom:200px}}

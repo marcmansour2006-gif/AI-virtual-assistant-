@@ -29,7 +29,7 @@ ${c.expected_actions.map((action, i) => `${i + 1}. ${action}`).join("\n")}
 MISTAKES TO FLAG:
 ${c.mistakes.map((mistake) => `- ${mistake}`).join("\n")}
 Score ONLY against this answer key, never your own medical opinion. ER steps require priority order; other categories allow natural conversational order. Use history to identify steps already completed. Do not reward repetition. Do not invent missing case findings or additional grading criteria.
-A correct new key action earns a ${good} delta of 5 to 15. A listed mistake, dangerous/missed ER priority or out-of-order ER action earns a ${bad} delta of 5 to 20 and mistake feedback. Neutral/irrelevant messages earn 0. meter_delta must be an integer from -20 to 20.
+A correct new key action earns a ${good} delta of 5 to 15. A listed mistake, dangerous/missed ER priority or out-of-order ER action earns a ${bad} delta of 5 to 20 and mistake feedback. Whenever the delta goes in the bad direction you MUST fill in the mistake object; never leave it null in that case. Neutral/irrelevant messages earn 0. meter_delta must be an integer from -20 to 20.
 When mistake is present: quote the exact relevant words from the latest student message; explain why using the answer key; provide a better phrase/action based only on that key. Otherwise mistake is null. Do not give the student the entire answer key in the patient reply. Keep reply to 1-3 sentences, reason to one sentence and feedback concise.
 ${data.language === "fr"
     ? "LANGUAGE: French. Write the reply, the reason and the mistake's why and better fields in natural French, even if the student writes in English. Say any fixed phrases from the case rules in French. Keep the mistake quote exactly as the student wrote it. Keep numbers and units unchanged."
@@ -61,6 +61,15 @@ ${data.language === "fr"
     if (!result.success) return { error: "The patient returned invalid scoring data. Please retry; your score has not changed." };
     if (c.discipline !== "ER") result.data.vitals = null;
     else if (!result.data.vitals) return { error: "The scenario response was missing vital signs. Please retry." };
+    // A turn that moved the meter the wrong way must come with Assistant feedback, so the session pauses.
+    const wrongWay = c.direction === "higher_is_better" ? result.data.meter_delta <= -5 : result.data.meter_delta >= 5;
+    if (wrongWay && !result.data.mistake) {
+      result.data.mistake = {
+        quote: data.message,
+        why: result.data.reason,
+        better: data.language === "fr" ? "Reprenez l'objectif du cas, puis reformulez ou posez d'abord la question qui manque." : "Go back to the goal of this case, then rephrase or ask the missing question first.",
+      };
+    }
     if (result.data.mistake && !data.message.includes(result.data.mistake.quote)) result.data.mistake.quote = data.message;
     return result.data;
   } catch {
