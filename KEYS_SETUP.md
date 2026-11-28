@@ -7,8 +7,9 @@ The GitHub repository contains a blank `.env.example` template. Your actual keys
 1. Open this repository's folder. Its remote is `https://github.com/marcmansour2006-gif/AI-virtual-assistant-.git`.
 2. Open `.env.local` (already prepared on this PC). On another computer, copy `.env.example` to `.env.local` first.
 3. Enter the Claude key after `ANTHROPIC_API_KEY=` and the ElevenLabs key after `ELEVENLABS_API_KEY=`. Save the file.
-4. Leave model and voice fields empty until we select supported IDs. A voice ID is not an API key.
-5. Confirm `.env.local` does not appear in Source Control. Only the blank template and this guide should be committed.
+4. Set `ANTHROPIC_MODEL=claude-sonnet-5-5` for the planned Claude integration. The current patient engine still uses Lovable until that migration is implemented.
+5. Configure the two voice IDs below. A voice ID is not an API key.
+6. Confirm `.env.local` does not appear in Source Control. Only the blank template and this guide should be committed.
 
 ## Claude Console
 
@@ -26,7 +27,25 @@ The GitHub repository contains a blank `.env.example` template. Your actual keys
 
 ## Current integration status
 
-This setup prepares credentials only. The exported application still uses Lovable's AI gateway. Claude and ElevenLabs are not yet wired into the application or verified by a live request. We will implement server-only calls and validate both integrations after local setup. The key file is not deployed by a Git push; hosting will need the same secrets configured separately.
+Each session has a Female/Male selector, an audio source choice and a Read reply button. Browser speech is the free default; it does not call ElevenLabs. Installed voices vary by device, and browsers do not expose a standard gender field. Automatic choice uses voice-name hints; the displayed voice name and optional Installed voice selector let you verify or override it. A selected gender cannot be guaranteed if the device lacks a matching voice. Stop audio cancels browser speech.
+
+ElevenLabs remains optional and runs through a server function. Audio is generated only on request; replay uses an in-memory cache. Changing voice changes audio only, not the case or scoring. Browser audio controls allow play/pause. Text remains available if audio fails.
+
+Recommended current stock voices from ElevenLabs' official replacement list (availability must be checked in your account):
+
+```env
+ELEVENLABS_VOICE_ID_FEMALE=OZ0L6eISlOejga3XjDFt
+ELEVENLABS_VOICE_ID_MALE=6WwXjDDEMyNmFG95zycZ
+ELEVENLABS_MODEL=eleven_multilingual_v2
+```
+
+Female: Talia - Warm Soft Guide. Male: Eldrin - Crisp British Baritone. Add them to My Voices if required. You can replace either ID with another voice available on your plan. `ELEVENLABS_VOICE_ID` is an unused legacy field; use the separate female/male fields instead.
+
+Live check on 28 November 2026: the current Free account returned HTTP 402 `payment_required` for these library voices: "Free users cannot use library voices via the API." No upgrade was made. Use Browser audio, or replace the IDs with voices your account can use via the API.
+
+Sources: https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices and https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+
+The patient text engine still uses Lovable's AI gateway. Claude is not yet wired into the application. The key file is not deployed by a Git push; hosting will need the same secrets configured separately. The dev server must load `.env.local` into its server environment; restart it after editing keys.
 
 Manual export to GitHub does not enable automatic sync back to Lovable.
 

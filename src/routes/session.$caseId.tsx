@@ -6,6 +6,7 @@ import { goalReached } from "@/lib/meter";
 import { Avatar, CAT, Meter, SLUG, VitalsPanel, patientOf } from "@/components/bedside/kit";
 import { NoSession } from "@/components/bedside/case-card";
 import { useSession } from "@/components/bedside/session-store";
+import { PatientVoice } from "@/components/bedside/patient-voice";
 
 export const Route = createFileRoute("/session/$caseId")({
   head: () => ({ meta: [{ title: "Session — Bedside" }, { name: "robots", content: "noindex" }] }),
@@ -63,6 +64,7 @@ function SessionPage() {
         <div className="lg:hidden"><Meter c={c} value={live.meter} delta={lastNote?.delta} k={live.notes.length} /></div>
         <div className="flex min-w-0 flex-col gap-3">
           {live.vitals && <VitalsPanel v={live.vitals} />}
+          <PatientVoice key={c.id} text={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""} />
           {goalReached(live.meter, c.goal_value, c.direction) && <p className="rounded-xl bg-good/15 p-3 text-sm font-medium">Goal reached. You can end the case and see your report.</p>}
           <div className="flex min-h-[360px] flex-1 flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5" aria-live="polite">
             {live.msgs.map((x, i) => x.role === "student" ? (
