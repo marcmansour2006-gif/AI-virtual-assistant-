@@ -22,7 +22,9 @@ function SessionPage() {
   const end = useRef<HTMLDivElement>(null);
   const live = session && session.caseId === caseId ? session : null;
   const started = !!live && live.notes.length > 0;
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), [live?.msgs.length, pending]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [live?.msgs.length, pending]);
 
   useBlocker({
     shouldBlockFn: ({ next }) => {
@@ -63,6 +65,7 @@ function SessionPage() {
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_200px]">
         <div className="lg:hidden"><Meter c={c} value={live.meter} delta={lastNote?.delta} k={live.notes.length} /></div>
         <div className="flex min-w-0 flex-col gap-3">
+          <p className="text-sm text-muted-foreground">Clinical content and feedback are drafts requiring expert review.</p>
           {live.vitals && <VitalsPanel v={live.vitals} />}
           <PatientVoice key={c.id} text={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""} />
           {goalReached(live.meter, c.goal_value, c.direction) && <p className="rounded-xl bg-good/15 p-3 text-sm font-medium">Goal reached. You can end the case and see your report.</p>}
@@ -88,8 +91,9 @@ function SessionPage() {
         <div role="alert" className="animate-slide-in fixed bottom-20 right-4 z-30 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-l-4 border-l-purple bg-card p-5 shadow-soft">
           <div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-purple-soft"><Lightbulb className="h-5 w-5 text-purple" /></div><strong className="text-purple">Assistant</strong></div>
           <dl className="mt-3 space-y-3 text-sm">
-            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">What you said</dt><dd className="mt-0.5 italic">“{live.lastSaid}”</dd></div>
-            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Why it's a problem and what was expected</dt><dd className="mt-0.5">{live.assistant}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">What you said</dt><dd className="mt-0.5 italic">“{live.assistant.quote}”</dd></div>
+            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Why it's a problem</dt><dd className="mt-0.5">{live.assistant.why}</dd></div>
+            <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Try instead</dt><dd className="mt-0.5">{live.assistant.better}</dd></div>
           </dl>
           <button onClick={dismissAssistant} className="mt-4 h-10 w-full rounded-xl bg-purple text-sm font-semibold text-primary-foreground transition hover:opacity-90">Got it</button>
         </div>

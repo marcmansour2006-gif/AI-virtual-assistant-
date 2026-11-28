@@ -7,7 +7,7 @@ The GitHub repository contains a blank `.env.example` template. Your actual keys
 1. Open this repository's folder. Its remote is `https://github.com/marcmansour2006-gif/AI-virtual-assistant-.git`.
 2. Open `.env.local` (already prepared on this PC). On another computer, copy `.env.example` to `.env.local` first.
 3. Enter the Claude key after `ANTHROPIC_API_KEY=` and the ElevenLabs key after `ELEVENLABS_API_KEY=`. Save the file.
-4. Set `ANTHROPIC_MODEL=claude-sonnet-5-5` for the planned Claude integration. The current patient engine still uses Lovable until that migration is implemented.
+4. Set `ANTHROPIC_MODEL=claude-sonnet-5-5`. Patient replies, scoring and structured feedback use Claude through a server function.
 5. Configure the two voice IDs below. A voice ID is not an API key.
 6. Confirm `.env.local` does not appear in Source Control. Only the blank template and this guide should be committed.
 
@@ -45,7 +45,9 @@ Live check on 28 November 2026: the current Free account returned HTTP 402 `paym
 
 Sources: https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices and https://elevenlabs.io/docs/api-reference/text-to-speech/convert
 
-The patient text engine still uses Lovable's AI gateway. Claude is not yet wired into the application. The key file is not deployed by a Git push; hosting will need the same secrets configured separately. The dev server must load `.env.local` into its server environment; restart it after editing keys.
+The patient text engine now calls Claude directly on the server. Responses are validated before the score changes. Mistake feedback has separate quote, why and better fields in both the session and report. Clinical content and feedback are drafts requiring expert review.
+
+The key file is not deployed by a Git push; hosting will need the same secrets configured separately. The dev command loads `.env.local` into its server environment; restart it after editing keys. Local URL: http://127.0.0.1:3000/ . The voice selector is inside a session, above the chat; choose a case and Start session first.
 
 Manual export to GitHub does not enable automatic sync back to Lovable.
 

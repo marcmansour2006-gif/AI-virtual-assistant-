@@ -4,12 +4,13 @@ import { useMutation } from "@tanstack/react-query";
 import { getCase, type Vitals } from "@/lib/cases";
 import { clampMeter } from "@/lib/meter";
 import { takeTurn } from "@/lib/sim.functions";
+import type { MistakeFeedback } from "@/lib/sim.schema";
 
 export interface Msg { role: "student" | "ai"; text: string }
-export interface Note { text: string; delta: number; mistake: string | null }
+export interface Note { text: string; delta: number; mistake: MistakeFeedback | null }
 export interface SessionState {
   caseId: string; msgs: Msg[]; meter: number; vitals: Vitals | null; notes: Note[];
-  assistant: string | null; history: number[]; lastSaid: string; error: string | null;
+  assistant: MistakeFeedback | null; history: number[]; lastSaid: string; error: string | null;
 }
 
 interface Ctx {

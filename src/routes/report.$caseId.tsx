@@ -28,6 +28,7 @@ function ReportPage() {
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
       <p className={`text-xs font-semibold uppercase tracking-wider ${CAT[c.discipline].text}`}>{c.discipline} · Report</p>
       <h1 className="mt-2 text-4xl font-extrabold">{c.title}</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Clinical content and feedback are drafts requiring expert review.</p>
       <div className="mt-6 grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
         <div className="flex flex-col items-center justify-center rounded-2xl bg-card p-6 text-center border">
           <div className={`text-6xl font-extrabold ${toneText[tone]}`}>{pct}%</div>
@@ -53,7 +54,7 @@ function ReportPage() {
       <div className="mt-6 grid gap-5 md:grid-cols-2">
         <section className="rounded-2xl bg-card p-6 border">
           <h2 className="flex items-center gap-2 text-xl font-bold"><Lightbulb className="h-5 w-5 text-purple" /> Mistakes & better versions</h2>
-          <ul className="mt-4 space-y-3 text-sm">{mistakes.length ? mistakes.map((n, i) => <li key={i} className="rounded-xl bg-purple-soft p-3"><div className="font-semibold">{n.mistake}</div><div className="mt-1 text-muted-foreground">{n.text}</div></li>) : <li className="text-muted-foreground">None flagged.</li>}</ul>
+          <ul className="mt-4 space-y-3 text-sm">{mistakes.length ? mistakes.map((n, i) => <li key={i} className="rounded-xl bg-purple-soft p-3"><p className="italic">“{n.mistake?.quote}”</p><p className="mt-1 font-semibold">{n.mistake?.why}</p><p className="mt-2"><b>Try instead:</b> {n.mistake?.better}</p></li>) : <li className="text-muted-foreground">None flagged.</li>}</ul>
         </section>
         <section className="rounded-2xl bg-card p-6 border">
           <h2 className="text-xl font-bold">What you did well</h2>

@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## App rules
+- This manual GitHub export does not sync back to Lovable. The user explicitly authorized replacing Lovable's gateway with direct Claude API calls. Patient text now uses Sonnet 5.5 in src/lib/sim.server.ts; secrets stay server-only in the ignored .env.local file. Do not reintroduce gateway dependencies into the patient flow.
 - Case definitions (meter name, start/goal, direction, expected_actions, mistakes) live in src/lib/cases.ts; the AI scores only against those, so new cases need no code changes.
 - Meter colour/goal logic is direction-aware in src/lib/meter.ts (tested in src/test/meter.test.ts); never hard-code "lower is better".
 - AI turns go through src/lib/sim.functions.ts with a strict JSON schema {reply, meter_delta, reason, mistake, vitals}; vitals only for ER cases.
