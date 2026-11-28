@@ -363,8 +363,8 @@ h1,h2,h3{font-family:var(--trace-display)}
 /* ================= Interaction polish: navbar, buttons, links, cards ================= */
 html{scroll-behavior:smooth}
 /* Sticky header that lifts off the page once you scroll */
-.trace-header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--trace-paper) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
-.trace-header[data-scrolled=true]{border-bottom-color:var(--trace-line);box-shadow:0 10px 30px -22px rgba(16,62,69,.55);background:color-mix(in srgb,var(--trace-white) 90%,transparent)}
+.trace-header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--trace-paper) 96%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+.trace-header[data-scrolled=true]{border-bottom-color:var(--trace-line);box-shadow:0 10px 30px -22px rgba(16,62,69,.55);background:color-mix(in srgb,var(--trace-white) 97%,transparent)}
 .trace-nav{gap:20px}
 .trace-nav>a:first-child{transition:opacity .2s ease,transform .2s ease}
 .trace-nav>a:first-child:hover{opacity:.85}
