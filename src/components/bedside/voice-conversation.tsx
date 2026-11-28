@@ -55,7 +55,7 @@ export interface VoiceConversationProps {
   onSend: (text: string) => void;
   compact?: boolean;
   onPhaseChange?: (phase: Phase) => void;
-  /** Increase this number to end the student's turn and send what was heard (the "done speaking" button). */
+  /** Increase this number when the student taps the mic: starts recording if idle, sends if recording. */
   finishSignal?: number;
 }
 
@@ -78,7 +78,14 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
   const autoEndRef = useRef(false);
   useEffect(() => { autoEndRef.current = autoEnd; }, [autoEnd]);
   const carry = useRef(""); // browser mode: words heard so far in this turn, kept across recognition restarts
-  useEffect(() => { if (finishSignal) manualFinish.current(); }, [finishSignal]);
+  /** Off (default): the student taps the mic to start speaking. On: the mic opens by itself after the patient speaks. */
+  const [autoListen, setAutoListen] = useState(false);
+  const autoListenRef = useRef(false);
+  useEffect(() => { autoListenRef.current = autoListen; }, [autoListen]);
+  const phaseRef = useRef<Phase>("off");
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
+  /** Called when it becomes the student's turn. */
+  const readyRef = useRef<() => void>(() => undefined);
   const rec = useRef<Recognition | null>(null);
   const mic = useRef<{ stream: MediaStream; ctx: AudioContext; analyser: AnalyserNode } | null>(null);
   const capture = useRef<{ recorder: MediaRecorder; timer: number; finish: () => void } | null>(null);
@@ -212,7 +219,7 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
         return;
       }
       const text = (result.text ?? "").trim();
-      if (!text) { setNote("I didn't catch that. Please say it again."); void listenAccurate(); return; }
+      if (!text) { setNote("I didn't catch that. Please say it again."); readyRef.current(); return; }
       setNote(""); onSend(text);
     };
     const timer = window.setInterval(() => {
@@ -242,10 +249,26 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     if (engine === "accurate" && canRecord()) void listenAccurate(); else listenBrowser();
   }, [engine, listenAccurate, listenBrowser]);
 
+  /** It is the student's turn: open the mic straight away, or wait for them to tap it. */
+  const ready = useCallback(() => {
+    if (!alive.current) return;
+    if (autoListenRef.current) { listen(); return; }
+    stopListening();
+    setPhase("idle");
+  }, [listen]);
+  useEffect(() => { readyRef.current = ready; }, [ready]);
+  // The mic button: start recording when idle, send when recording.
+  useEffect(() => {
+    if (!finishSignal || !alive.current) return;
+    if (phaseRef.current === "listening") manualFinish.current();
+    else if (phaseRef.current === "idle") { setNote(""); listen(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finishSignal]);
+
   const afterSpeech = useCallback(() => {
     audio.current = null;
-    if (alive.current) listen();
-  }, [listen]);
+    if (alive.current) ready();
+  }, [ready]);
 
   const speakBrowser = useCallback((text: string) => {
     if (!("speechSynthesis" in window)) { afterSpeech(); return; }
@@ -305,24 +328,24 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     if (played.current === replyKey) return;
     if (assistantOpen) { stopListening(); stopAudio(); setPhase("paused"); return; }
     played.current = replyKey;
-    if (reply) void play(reply); else listen();
-  }, [enabled, pending, replyKey, assistantOpen, reply, play, listen]);
+    if (reply) void play(reply); else ready();
+  }, [enabled, pending, replyKey, assistantOpen, reply, play, ready]);
 
   // Engine switched (e.g. transcription unavailable): carry on listening with the new engine.
   useEffect(() => {
-    if (enabled && !pending && !assistantOpen && engine === "browser" && phase === "thinking" && played.current === replyKey) listenBrowser();
+    if (enabled && !pending && !assistantOpen && engine === "browser" && phase === "thinking" && played.current === replyKey) { setNote((n) => `${n} Tap the mic and say it again.`.trim()); ready(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine]);
 
   // If a send fails, `pending` drops without a new reply: go back to listening.
   useEffect(() => {
-    if (enabled && !pending && !busy.current && phase === "thinking" && played.current === replyKey) listen();
-  }, [enabled, pending, phase, replyKey, listen]);
+    if (enabled && !pending && !busy.current && phase === "thinking" && played.current === replyKey) ready();
+  }, [enabled, pending, phase, replyKey, ready]);
 
   const label: Record<Phase, string> = {
     off: "Voice conversation is off",
-    idle: "Ready",
-    listening: "Your turn: speak, then press Done speaking",
+    idle: "Your turn: tap the mic to speak",
+    listening: "Recording: speak, then tap to send",
     thinking: "Patient is thinking…",
     speaking: "Patient is speaking…",
     paused: "Paused: read the Assistant, then press Continue",
@@ -374,6 +397,13 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
           {canRecord() && <option value="accurate">Accurate (ElevenLabs)</option>}
           {getRecognition() && <option value="browser">Browser (free)</option>}
         </select>
+      </label>
+      {enabled && phase === "idle" && (
+        <button type="button" onClick={() => { setNote(""); listen(); }} className="mt-3 h-9 rounded-xl border px-3 text-sm font-semibold">Tap to speak</button>
+      )}
+      <label className="mt-3 flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={autoListen} onChange={(e) => setAutoListen(e.target.checked)} />
+        Open the mic automatically after the patient speaks
       </label>
       <label className="mt-3 flex items-center gap-2 text-sm">
         <input type="checkbox" checked={autoEnd} onChange={(e) => setAutoEnd(e.target.checked)} />
