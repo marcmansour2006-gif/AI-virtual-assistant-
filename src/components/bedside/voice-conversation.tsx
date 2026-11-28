@@ -57,6 +57,9 @@ export interface VoiceConversationProps {
   onPhaseChange?: (phase: Phase) => void;
   /** Increase this number when the student taps the mic: starts recording if idle, sends if recording. */
   finishSignal?: number;
+  /** Conversation language, owned by the session page so the patient's replies use it too. */
+  language?: "en" | "fr";
+  onLanguageChange?: (language: "en" | "fr") => void;
 }
 
 /**
@@ -64,11 +67,13 @@ export interface VoiceConversationProps {
  * listen → send → (Assistant pauses the patient if there was a mistake) → patient speaks → listen again.
  * ElevenLabs is used when configured; otherwise it falls back to free browser speech. Text always remains visible.
  */
-export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend, compact, onPhaseChange, finishSignal }: VoiceConversationProps) {
+export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistantOpen, pending, voice, onSend, compact, onPhaseChange, finishSignal, language, onLanguageChange }: VoiceConversationProps) {
   const [phase, setPhase] = useState<Phase>("off");
   const [interim, setInterim] = useState("");
   const [note, setNote] = useState("");
-  const [lang, setLang] = useState<Lang>("en-US");
+  const [ownLang, setOwnLang] = useState<Lang>("en-US");
+  const lang: Lang = language ? (language === "fr" ? "fr-FR" : "en-US") : ownLang;
+  const setLang = (next: Lang) => { setOwnLang(next); onLanguageChange?.(next === "fr-FR" ? "fr" : "en"); };
   const [useEleven, setUseEleven] = useState(true);
   /** "accurate" records the microphone and transcribes with ElevenLabs; "browser" uses the browser's own recognition. */
   const [engine, setEngine] = useState<"accurate" | "browser">(() => (canRecord() ? "accurate" : "browser"));
@@ -350,6 +355,11 @@ export function VoiceConversation({ enabled, onToggle, reply, replyKey, assistan
     speaking: "Patient is speaking…",
     paused: "Paused: read the Assistant, then press Continue",
   };
+  if (lang === "fr-FR") Object.assign(label, {
+    off: "Conversation vocale désactivée", idle: "À vous : touchez le micro pour parler",
+    listening: "Enregistrement : parlez, puis touchez pour envoyer", thinking: "Le patient réfléchit…",
+    speaking: "Le patient parle…", paused: "En pause : lisez l'Assistant, puis continuez",
+  });
   const dot: Record<Phase, string> = {
     off: "bg-muted-foreground", idle: "bg-muted-foreground", listening: "bg-destructive animate-pulse",
     thinking: "bg-amber-500 animate-pulse", speaking: "bg-primary animate-pulse", paused: "bg-purple",

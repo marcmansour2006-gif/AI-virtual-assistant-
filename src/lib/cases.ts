@@ -14,6 +14,8 @@ export interface CaseDef {
   brief: string;
   persona: string;
   opening: string;
+  /** The same opening line in French, used when the student chooses Français. */
+  opening_fr?: string;
   meter_name: string;
   start_value: number;
   goal_value: number;
@@ -40,6 +42,7 @@ export const CASES: CaseDef[] = [
     brief: "Maria, 58, is 10 days after a total knee replacement and scared to bend her knee.",
     persona: "Maria, 58, retired teacher. Nervous, worried the new knee will 'break'. Pain 5/10 when bending.",
     opening: "Hi... the surgeon said I should start moving it, but honestly I'm terrified it'll pop or something.",
+    opening_fr: "Bonjour… le chirurgien m'a dit de commencer à le bouger, mais honnêtement, j'ai très peur que ça lâche.",
     meter_name: "Patient anxiety",
     start_value: 70,
     goal_value: 25,
@@ -67,6 +70,7 @@ export const CASES: CaseDef[] = [
     brief: "Lina, 31, comes to an outpatient general medicine clinic feeling more tired than usual. Interview her, review the blood tests, then explain what the results suggest and what you would ask to understand the cause.",
     persona: "Lina, 31. Reason for visit: feeling more tired than usual. Diet, only if asked: 'My meals are irregular, especially when I'm busy.' Menstrual history, only if asked about periods, menstrual flow or general blood loss: 'My periods are heavy, especially the first three days. Sometimes I pass large clots.' NOT SPECIFIED in this case: duration of fatigue, whether her periods recently changed, exact bleeding volume, other sources of bleeding, medications, medical history, family history, vital signs and any other test results.",
     opening: "I've been feeling more tired than usual. I thought it was because I've been busy.",
+    opening_fr: "Je me sens plus fatiguée que d'habitude. Je pensais que c'était parce que j'ai été très occupée.",
     meter_name: "Clinical reasoning",
     start_value: 15,
     goal_value: 85,
@@ -115,6 +119,7 @@ export const CASES: CaseDef[] = [
     brief: "A 25-year-old arrives with throat swelling and wheeze after a bee sting. A nurse is with you.",
     persona: "Scenario narrator plus Nurse Sam, who reports findings and carries out orders. Patient: Leo, 25, stung 10 minutes ago, hives, stridor, wheeze, dizzy.",
     opening: "Nurse Sam: Doctor, Leo, 25, stung by a bee about ten minutes ago. Hives everywhere, he's wheezing and says his throat feels tight. He looks pale.",
+    opening_fr: "Sam, infirmier : Docteur, Leo, 25 ans, piqué par une abeille il y a environ dix minutes. De l'urticaire partout, sa respiration siffle et il dit que sa gorge se serre. Il est pâle.",
     meter_name: "Patient stability",
     start_value: 30,
     goal_value: 85,
@@ -143,6 +148,7 @@ export const CASES: CaseDef[] = [
     brief: "Aisha, 45, newly diagnosed with type 2 diabetes, wants a meal plan she can actually follow.",
     persona: "Aisha, 45, nurse on rotating night shifts. Type 2 diabetes diagnosed last month, BMI 31. Peanut allergy (only revealed if asked about allergies). Eats Somali home cooking: rice, anjero, goat, sweet tea. Observes Ramadan. Limited time to cook.",
     opening: "Hi. My doctor says I need to change how I eat, but every diet sheet I get looks nothing like my food. Can you help?",
+    opening_fr: "Bonjour. Mon médecin dit que je dois changer mon alimentation, mais les fiches de régime qu'on me donne ne ressemblent pas du tout à ce que je mange. Vous pouvez m'aider ?",
     meter_name: "Plan fit",
     start_value: 20,
     goal_value: 85,

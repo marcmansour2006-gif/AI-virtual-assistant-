@@ -17,7 +17,7 @@ interface Ctx {
   session: SessionState | null;
   pending: boolean;
   start: (caseId: string) => void;
-  send: (message: string, onFail: (m: string) => void) => void;
+  send: (message: string, onFail: (m: string) => void, language?: "en" | "fr") => void;
   dismissAssistant: () => void;
   clear: () => void;
 }
@@ -34,8 +34,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<SessionState | null>(null);
   const turn = useServerFn(takeTurn);
   const m = useMutation({
-    mutationFn: (v: { s: SessionState; message: string; onFail: (m: string) => void }) =>
-      turn({ data: { caseId: v.s.caseId, meter: v.s.meter, history: v.s.msgs, message: v.message } }),
+    mutationFn: (v: { s: SessionState; message: string; onFail: (m: string) => void; language: "en" | "fr" }) =>
+      turn({ data: { caseId: v.s.caseId, meter: v.s.meter, history: v.s.msgs, message: v.message, language: v.language } }),
     onSuccess: (r, { s, message, onFail }) => {
       if ("error" in r) { setSession((p) => (p && p.caseId === s.caseId ? { ...p, error: r.error } : p)); onFail(message); return; }
       const isER = getCase(s.caseId)?.discipline === "ER";
@@ -58,7 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     },
   });
   const start = useCallback((caseId: string) => setSession(fresh(caseId)), []);
-  const send = (message: string, onFail: (m: string) => void) => { if (session && !m.isPending) m.mutate({ s: session, message, onFail }); };
+  const send = (message: string, onFail: (m: string) => void, language: "en" | "fr" = "en") => { if (session && !m.isPending) m.mutate({ s: session, message, onFail, language }); };
   return (
     <SessionCtx.Provider value={{ session, pending: m.isPending, start, send, dismissAssistant: () => setSession((p) => (p ? { ...p, assistant: null } : p)), clear: () => setSession(null) }}>
       {children}

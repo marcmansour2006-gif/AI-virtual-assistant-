@@ -24,6 +24,7 @@ function SessionPage() {
   const voice = c?.voice ?? "female"; // the voice always matches the patient in the case
   const [finishSignal, setFinishSignal] = useState(0);
   const [labsOpen, setLabsOpen] = useState(false);
+  const [lang, setLang] = useState<"en" | "fr">("en");
   const [phase, setPhase] = useState("off");
   const [transcript, setTranscript] = useState(false);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -38,14 +39,16 @@ function SessionPage() {
   if (!c) return <div className="px-4 py-16"><NoSession title="Case not found" /></div>;
   if (!live) return <div className="px-4 py-16"><NoSession title="No active session" /><p className="mt-4 text-center"><button onClick={() => start(c.id)} className="trace-btn trace-primary">Start “{c.title}”</button></p></div>;
   const p = patientOf(c);
-  const reply = live.msgs.filter((m) => m.role === "ai").at(-1)?.text ?? "";
+  const atOpening = live.msgs.length === 1;
+  // Before the first exchange, show and speak the opening line in the chosen language.
+  const reply = atOpening && lang === "fr" && c.opening_fr ? c.opening_fr : live.msgs.filter((m) => m.role === "ai").at(-1)?.text ?? "";
   const lastStudent = live.msgs.filter((m) => m.role === "student").at(-1)?.text;
   const lastNote = live.notes.at(-1);
   const tone = meterTone(live.meter, c.goal_value, c.direction);
   const colour = `var(--trace-${tone === "good" ? "mint" : tone === "warn" ? "amber" : "coral"})`;
   const improved = !!lastNote && lastNote.delta * (c.direction === "lower_is_better" ? -1 : 1) > 0;
   const goalText = `${c.direction === "lower_is_better" ? "Lower" : "Higher"} is better. Goal ${c.goal_value}.`;
-  const submit = () => { const text = draft.trim(); if (!text || pending || live.assistant) return; setDraft(""); send(text, (m) => setDraft(m)); };
+  const submit = () => { const text = draft.trim(); if (!text || pending || live.assistant) return; setDraft(""); send(text, (m) => setDraft(m), lang); };
   const phaseLabel = live.assistant ? "Paused by the Assistant" : pending ? "The patient is thinking…" : phase === "listening" ? "Listening to you…" : phase === "speaking" ? `${c.discipline === "ER" ? "Nurse Sam" : p.name} is speaking` : `${c.discipline === "ER" ? "Nurse Sam" : p.name} is waiting`;
   const points = live.history.map((v, i) => `${live.history.length > 1 ? i * 220 / (live.history.length - 1) : 0},${42 - v * .38}`).join(" ");
 
@@ -54,7 +57,7 @@ function SessionPage() {
     {live.vitals && <div className="trace-vitals" aria-label="Simulated vitals"><div><small>Heart rate</small><b>{live.vitals.hr}<span>bpm</span></b></div><div><small>Blood pressure</small><b>{live.vitals.bp}<span>mmHg</span></b></div><div><small>SpO₂</small><b>{live.vitals.spo2}<span>%</span></b></div><svg viewBox="0 0 600 40" aria-hidden="true"><path d="M0 20h70l8-14 9 28 8-14h95l8-14 9 28 8-14h95l8-14 9 28 8-14h95l8-14 9 28 8-14h70" /></svg></div>}
     <div className="trace-stage">
       <aside className="trace-rail"><div className="trace-box"><h4>Turn</h4><b>{live.notes.length} completed</b><p className="mt-2">{c.title}</p></div>
-        <div className="trace-box"><VoiceConversation enabled={voiceOn} onToggle={setVoiceOn} onPhaseChange={setPhase} compact reply={reply} replyKey={`${c.id}:${live.msgs.length}`} assistantOpen={!!live.assistant} pending={pending} voice={voice} finishSignal={finishSignal} onSend={(text) => send(text, (m) => setDraft(m))} /></div>
+        <div className="trace-box"><VoiceConversation enabled={voiceOn} onToggle={setVoiceOn} onPhaseChange={setPhase} compact reply={reply} replyKey={`${c.id}:${live.msgs.length}${atOpening ? `:${lang}` : ""}`} language={lang} onLanguageChange={setLang} assistantOpen={!!live.assistant} pending={pending} voice={voice} finishSignal={finishSignal} onSend={(text) => send(text, (m) => setDraft(m), lang)} /></div>
         <div className="trace-box"><h4>Patient voice</h4><b>{voice === "female" ? "Female" : "Male"}</b><p className="mt-1">Matches the patient in this case.</p><details className="mt-4"><summary>Read reply & audio options</summary><PatientVoice key={c.id} text={reply} selectedVoice={voice} onVoiceChange={() => undefined} hideVoiceSelector /></details></div>
         <div className="trace-box"><h4>Scoring</h4><p>Graded against this case’s answer key.</p><Link to="/how-it-works" className="underline">How scoring works</Link></div><p className="trace-draft">Clinical content and feedback are drafts requiring expert review.</p>
       </aside>

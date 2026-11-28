@@ -5,6 +5,7 @@ export const turnInputSchema = z.object({
   meter: z.number().min(0).max(100),
   history: z.array(z.object({ role: z.enum(["student", "ai"]), text: z.string().max(6000) })).max(100),
   message: z.string().trim().min(1).max(2000),
+  language: z.enum(["en", "fr"]).default("en"),
 });
 const mistakeSchema = z.object({ quote: z.string().min(1), why: z.string().min(1), better: z.string().min(1) }).strict();
 export const turnResultSchema = z.object({

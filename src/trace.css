@@ -439,3 +439,13 @@ details[open]>p{animation:trace-drop .22s ease-out}
 .trace-session .trace-stage{align-items:start}
 .trace-labs td{white-space:nowrap}
 .trace-session .trace-centre{align-self:start}
+
+/* Switches: checkboxes in the session panel styled to match the interface */
+.trace-session .trace-box label:has(>input[type=checkbox]){display:flex;align-items:center;gap:12px;cursor:pointer;line-height:1.3;font-size:13px;color:#D5E3E5}
+.trace-session .trace-box input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:40px;height:22px;border-radius:999px;background:var(--trace-ink);border:1.5px solid var(--trace-ink-3);cursor:pointer;transition:background-color .2s ease,border-color .2s ease}
+.trace-session .trace-box input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#B9CED2;transition:transform .2s cubic-bezier(.2,.8,.2,1),background-color .2s ease}
+.trace-session .trace-box input[type=checkbox]:checked{background:var(--trace-teal);border-color:var(--trace-teal)}
+.trace-session .trace-box input[type=checkbox]:checked::after{transform:translateX(18px);background:#fff}
+.trace-session .trace-box input[type=checkbox]:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.trace-session .trace-box select{border-radius:999px;padding:0 12px;cursor:pointer;transition:border-color .18s ease}
+.trace-session .trace-box select:hover{border-color:#fff}
