@@ -30,3 +30,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local credentials: only the blank template belongs in Git.
+.env
+.env.*
+!.env.example
