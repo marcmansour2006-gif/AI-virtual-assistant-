@@ -472,3 +472,42 @@ details[open]>p{animation:trace-drop .22s ease-out}
 .trace-session .trace-pill:hover{background:var(--trace-ink-3)}
 .trace-session .trace-pill:active{transform:scale(.97)}
 @media(max-width:900px){.trace-coach{right:14px;bottom:200px}}
+
+/* ===== Right column: meter, blood tests and Assistant as separate, non-overlapping cards ===== */
+.trace-session .trace-side{display:grid;gap:14px;align-self:start;min-width:0}
+.trace-session .trace-side .trace-gauge{padding:22px 20px 18px;border:1px solid var(--trace-ink-3);box-shadow:0 18px 40px -28px rgba(0,0,0,.7)}
+.trace-session .trace-side .trace-gauge h4{font-size:13px;letter-spacing:.02em;color:#9FC1C6}
+.trace-session .trace-side .trace-gauge p{margin-top:10px}
+.trace-session .trace-side .trace-labs{margin:0;padding:18px 20px;border:1px solid var(--trace-ink-3);border-radius:24px;background:var(--trace-ink-2);animation:trace-rise .25s ease-out}
+.trace-session .trace-side .trace-labs h4{font-family:var(--trace-body);font-size:13px;font-weight:600;color:#9FC1C6;margin-bottom:10px}
+.trace-session .trace-side .trace-labs table{margin:0;animation:none}
+.trace-session .trace-side .trace-labs p{font-size:12px;color:#9FC1C6;margin-top:10px}
+/* Assistant card */
+.trace-ai{position:relative;overflow:hidden;padding:18px 20px;border-radius:24px;background:linear-gradient(160deg,#16356B 0%,var(--trace-ink-2) 70%);border:1px solid rgba(127,168,245,.35);display:grid;gap:12px;transition:border-color .3s ease,box-shadow .3s ease}
+.trace-ai::before{content:"";position:absolute;inset:-40% -20% auto auto;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(127,168,245,.35),transparent 65%);animation:trace-ai-drift 9s ease-in-out infinite alternate;pointer-events:none}
+.trace-ai-top{display:flex;align-items:center;gap:12px;position:relative}
+.trace-ai-top b{display:block;font-family:var(--trace-display);font-size:17px}
+.trace-ai-top p{font-size:13px;color:#C4D6F7}
+.trace-ai-orb{position:relative;flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#fff;isolation:isolate}
+.trace-ai-orb::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#1F5FD0,#6FD9A8,#7FA8F5,#B79CFF,#1F5FD0);animation:trace-ai-spin 5s linear infinite;z-index:-2}
+.trace-ai-orb::after{content:"";position:absolute;inset:3px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#3B7BEA,#12306A 75%);z-index:-1}
+.trace-ai-bars{margin-left:auto;display:flex;align-items:flex-end;gap:3px;height:20px}
+.trace-ai-bars i{width:3px;border-radius:2px;background:#7FA8F5;animation:trace-ai-eq 1.4s ease-in-out infinite}
+.trace-ai-bars i:nth-child(1){height:40%}.trace-ai-bars i:nth-child(2){height:90%;animation-delay:.2s}.trace-ai-bars i:nth-child(3){height:60%;animation-delay:.4s}.trace-ai-bars i:nth-child(4){height:30%;animation-delay:.6s}
+.trace-ai-hint{font-size:13px;color:#C4D6F7;position:relative}
+.trace-session .trace-ai-toggle{height:38px;border-radius:999px;border:1.5px solid rgba(127,168,245,.6);color:#fff;font-weight:600;font-size:13px;position:relative;transition:background-color .18s ease,transform .12s ease}
+.trace-session .trace-ai-toggle:hover{background:rgba(127,168,245,.2)}
+.trace-session .trace-ai-toggle:active{transform:scale(.97)}
+.trace-ai-last{display:grid;gap:8px;font-size:13px;background:#fff;color:var(--trace-ink);border-radius:16px;padding:14px;position:relative;animation:trace-rise .22s ease-out}
+.trace-ai-last .trace-q{font-style:italic;border-left:3px solid var(--trace-coral);padding-left:10px}
+.trace-ai-last .trace-t{background:var(--trace-iris-soft);border-radius:10px;padding:8px 10px;font-weight:500}
+.trace-ai.trace-ai-active{border-color:#7FA8F5;box-shadow:0 0 0 4px rgba(127,168,245,.25),0 0 40px rgba(31,95,208,.55);z-index:70}
+.trace-ai.trace-ai-active .trace-ai-orb::before{animation-duration:1.1s}
+.trace-ai.trace-ai-active .trace-ai-orb{animation:trace-ai-pop .8s ease-in-out infinite}
+.trace-ai.trace-ai-active .trace-ai-bars i{animation-duration:.5s;background:#fff}
+@keyframes trace-ai-spin{to{transform:rotate(360deg)}}
+@keyframes trace-ai-eq{50%{transform:scaleY(.35)}}
+.trace-ai-bars i{transform-origin:bottom}
+@keyframes trace-ai-drift{to{transform:translate(-60px,50px)}}
+@keyframes trace-ai-pop{50%{transform:scale(1.12)}}
+@media(max-width:900px){.trace-session .trace-side{order:-1}}
