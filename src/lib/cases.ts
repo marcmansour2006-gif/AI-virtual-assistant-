@@ -21,11 +21,14 @@ export interface CaseDef {
   expected_actions: string[];
   mistakes: string[];
   start_vitals?: Vitals;
+  /** Gender of the voice that speaks the replies (patient, client or ER nurse). */
+  voice: "female" | "male";
 }
 
 export const CASES: CaseDef[] = [
   {
     id: "physio-knee",
+    voice: "female",
     discipline: "Physiotherapy",
     title: "Post-op knee, first session",
     brief: "Maria, 58, is 10 days after a total knee replacement and scared to bend her knee.",
@@ -52,6 +55,7 @@ export const CASES: CaseDef[] = [
   },
   {
     id: "gp-headache",
+    voice: "male",
     discipline: "General Medicine",
     title: "Recurring headaches",
     brief: "Daniel, 34, comes in convinced his headaches mean a brain tumour.",
@@ -78,6 +82,7 @@ export const CASES: CaseDef[] = [
   },
   {
     id: "er-anaphylaxis",
+    voice: "female",
     discipline: "ER",
     title: "Collapse after a bee sting",
     brief: "A 25-year-old arrives with throat swelling and wheeze after a bee sting. A nurse is with you.",
@@ -105,6 +110,7 @@ export const CASES: CaseDef[] = [
   },
   {
     id: "nutrition-diabetes",
+    voice: "female",
     discipline: "Nutrition",
     title: "New type 2 diabetes meal plan",
     brief: "Aisha, 45, newly diagnosed with type 2 diabetes, wants a meal plan she can actually follow.",

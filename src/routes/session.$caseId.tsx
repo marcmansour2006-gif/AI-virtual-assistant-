@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Lightbulb, Send } from "lucide-react";
+import { ArrowLeft, Lightbulb, Play, Send } from "lucide-react";
 import { getCase } from "@/lib/cases";
 import { goalReached } from "@/lib/meter";
 import { Avatar, CAT, Meter, SLUG, VitalsPanel, patientOf } from "@/components/bedside/kit";
 import { NoSession } from "@/components/bedside/case-card";
 import { useSession } from "@/components/bedside/session-store";
 import { PatientVoice } from "@/components/bedside/patient-voice";
+import { VoiceConversation } from "@/components/bedside/voice-conversation";
 
 export const Route = createFileRoute("/session/$caseId")({
   head: () => ({ meta: [{ title: "Session — Bedside" }, { name: "robots", content: "noindex" }] }),
@@ -19,6 +20,7 @@ function SessionPage() {
   const { session, pending, send, start, dismissAssistant } = useSession();
   const navigate = useNavigate();
   const [draft, setDraft] = useState("");
+  const [voiceOn, setVoiceOn] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const live = session && session.caseId === caseId ? session : null;
   const started = !!live && live.notes.length > 0;
@@ -67,7 +69,17 @@ function SessionPage() {
         <div className="flex min-w-0 flex-col gap-3">
           <p className="text-sm text-muted-foreground">Clinical content and feedback are drafts requiring expert review.</p>
           {live.vitals && <VitalsPanel v={live.vitals} />}
-          <PatientVoice key={c.id} text={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""} />
+          <VoiceConversation
+            enabled={voiceOn}
+            onToggle={setVoiceOn}
+            reply={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""}
+            replyKey={`${c.id}:${live.msgs.length}`}
+            assistantOpen={!!live.assistant}
+            pending={pending}
+            voice={c.voice}
+            onSend={(t) => send(t, (m) => setDraft(m))}
+          />
+          {!voiceOn && <PatientVoice key={c.id} text={live.msgs.filter((message) => message.role === "ai").at(-1)?.text ?? ""} />}
           {goalReached(live.meter, c.goal_value, c.direction) && <p className="rounded-xl bg-good/15 p-3 text-sm font-medium">Goal reached. You can end the case and see your report.</p>}
           <div className="flex min-h-[360px] flex-1 flex-col gap-3 rounded-2xl border bg-card p-4 sm:p-5" aria-live="polite">
             {live.msgs.map((x, i) => x.role === "student" ? (
@@ -89,13 +101,13 @@ function SessionPage() {
 
       {live.assistant && (
         <div role="alert" className="animate-slide-in fixed bottom-20 right-4 z-30 w-[min(380px,calc(100vw-2rem))] rounded-2xl border border-l-4 border-l-purple bg-card p-5 shadow-soft">
-          <div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-purple-soft"><Lightbulb className="h-5 w-5 text-purple" /></div><strong className="text-purple">Assistant</strong></div>
+          <div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-purple-soft"><Lightbulb className="h-5 w-5 text-purple" /></div><strong className="text-purple">Assistant</strong>{voiceOn && <span className="ml-auto rounded-full bg-purple-soft px-2 py-0.5 text-xs font-semibold text-purple">Patient paused</span>}</div>
           <dl className="mt-3 space-y-3 text-sm">
             <div><dt className="text-xs font-semibold uppercase text-muted-foreground">What you said</dt><dd className="mt-0.5 italic">“{live.assistant.quote}”</dd></div>
             <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Why it's a problem</dt><dd className="mt-0.5">{live.assistant.why}</dd></div>
             <div><dt className="text-xs font-semibold uppercase text-muted-foreground">Try instead</dt><dd className="mt-0.5">{live.assistant.better}</dd></div>
           </dl>
-          <button onClick={dismissAssistant} className="mt-4 h-10 w-full rounded-xl bg-purple text-sm font-semibold text-primary-foreground transition hover:opacity-90">Got it</button>
+          <button onClick={dismissAssistant} className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-purple text-sm font-semibold text-primary-foreground transition hover:opacity-90">{voiceOn ? <><Play className="h-4 w-4" /> Continue</> : "Got it"}</button>
         </div>
       )}
     </div>
