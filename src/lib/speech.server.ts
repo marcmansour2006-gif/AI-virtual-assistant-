@@ -4,6 +4,7 @@ export type PatientVoice = "female" | "male";
 
 /** Default (premade) voices work on every ElevenLabs plan; Voice Library voices are not available through the API on the free plan. */
 const picked: Partial<Record<PatientVoice, string>> = {};
+const refused = new Set<string>();
 
 async function pickDefaultVoice(key: string, voice: PatientVoice): Promise<string | undefined> {
   if (picked[voice]) return picked[voice];
@@ -101,12 +102,17 @@ export async function generatePatientSpeech(text: string, voice: PatientVoice) {
   const id = configured && /^[a-zA-Z0-9_-]+$/.test(configured) ? configured : undefined;
 
   try {
-    let response = id ? await requestSpeech(key, id, text) : undefined;
+    // A configured voice that was already refused once is skipped, so later replies don't wait on it again.
+    let response = id && !refused.has(id) ? await requestSpeech(key, id, text) : undefined;
     // No voice ID, or the configured voice is refused (e.g. a Voice Library voice on the free plan):
     // fall back to one of the account's default voices of the right gender.
     if (!response || (!response.ok && response.status !== 429)) {
       const fallback = await pickDefaultVoice(key, voice);
-      if (fallback && fallback !== id) response = await requestSpeech(key, fallback, text);
+      if (fallback && fallback !== id) {
+        response = await requestSpeech(key, fallback, text);
+        // The default voice works where the configured one did not: stop trying the configured one.
+        if (id && response.ok) refused.add(id);
+      }
     }
     if (!response) return { error: `No ${voice} ElevenLabs voice is available. Add a default voice ID on the server. You can continue in text.` };
     if (!response.ok) return { error: await explainFailure(response, "Patient audio") };
