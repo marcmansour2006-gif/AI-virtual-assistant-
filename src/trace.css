@@ -359,3 +359,65 @@ h1,h2,h3{font-family:var(--trace-display)}
 @media(max-width:520px){.trace-session{padding-bottom:135px}.trace-session .trace-dock{padding-bottom:max(18px,env(safe-area-inset-bottom))}}
 
 .trace-transcript-toggle{align-self:center;display:inline-flex;margin:0 auto 20px;padding:10px 18px;border:1px solid var(--trace-ink-3);border-radius:999px;font-size:14px;color:#B9CED2}.trace-transcript-toggle:hover{background:var(--trace-ink-2)}
+
+/* ================= Interaction polish: navbar, buttons, links, cards ================= */
+html{scroll-behavior:smooth}
+/* Sticky header that lifts off the page once you scroll */
+.trace-header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--trace-paper) 86%,transparent);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid transparent;transition:box-shadow .25s ease,border-color .25s ease,background-color .25s ease}
+.trace-header[data-scrolled=true]{border-bottom-color:var(--trace-line);box-shadow:0 10px 30px -22px rgba(16,62,69,.55);background:color-mix(in srgb,var(--trace-white) 90%,transparent)}
+.trace-nav{gap:20px}
+.trace-nav>a:first-child{transition:opacity .2s ease,transform .2s ease}
+.trace-nav>a:first-child:hover{opacity:.85}
+.trace-nav>a:first-child:active{transform:scale(.97)}
+/* Nav links: soft pill on hover, underline that slides in for the current page */
+.trace-nav nav{gap:6px;align-items:center}
+.trace-nav nav a{position:relative;padding:9px 14px;border-radius:999px;transition:color .18s ease,background-color .18s ease}
+.trace-nav nav a:hover{color:var(--trace-ink);background:var(--trace-wash)}
+.trace-nav nav a:active{background:color-mix(in srgb,var(--trace-teal) 18%,white)}
+.trace-nav nav a::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:2px;border-radius:2px;background:var(--trace-teal);transform:scaleX(0);transform-origin:left;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.trace-nav nav a[aria-current=page]{color:var(--trace-teal);font-weight:600}
+.trace-nav nav a[aria-current=page]::after{transform:scaleX(1)}
+.trace-nav-toggle{transition:background-color .18s ease,transform .12s ease}
+.trace-nav-toggle:hover{background:var(--trace-wash)}
+.trace-nav-toggle:active{transform:scale(.94)}
+.trace-mobile-nav{animation:trace-drop .22s ease-out}
+.trace-mobile-nav a{transition:background-color .18s ease,color .18s ease;font-weight:500}
+.trace-mobile-nav a[aria-current=page]{background:var(--trace-wash);color:var(--trace-teal);font-weight:600}
+@keyframes trace-drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+
+/* Buttons: every button answers hover, press and keyboard focus */
+.trace-btn,.trace-end,.trace-round,.trace-back,.trace-tabs a,.trace-tabs button,.trace-transcript-toggle,.trace-mic button{transition:background-color .18s ease,color .18s ease,border-color .18s ease,box-shadow .2s ease,transform .12s ease,opacity .18s ease;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.trace-btn:hover{transform:translateY(-1px)}
+.trace-btn:active,.trace-end:active,.trace-round:active,.trace-back:active,.trace-tabs a:active,.trace-mic button:active{transform:translateY(0) scale(.97)}
+.trace-btn.trace-primary:hover{box-shadow:0 12px 24px -10px rgba(16,62,69,.6)}
+.trace-btn.trace-line:hover{background:var(--trace-ink);color:#fff}
+.trace-final .trace-btn:hover{background:var(--trace-ink);color:#fff}
+.trace-pause-card .trace-btn:hover{filter:brightness(1.08)}
+.trace-end:hover,.trace-back:hover,.trace-round:hover{background:var(--trace-ink-3)}
+.trace-tabs a:hover{border-color:var(--trace-teal);color:var(--trace-teal)}
+.trace-mic button:hover{transform:scale(1.04)}
+button:disabled,.trace-btn[aria-disabled=true]{opacity:.5;cursor:not-allowed;transform:none!important}
+.trace-btn:focus-visible,.trace-nav a:focus-visible,.trace-tabs a:focus-visible{outline:3px solid var(--trace-iris);outline-offset:3px}
+
+/* Links and rows */
+.trace-foot a{transition:color .18s ease;text-decoration:none}
+.trace-foot a:hover{color:var(--trace-teal)}
+.trace-section-link,.trace-enter{transition:gap .2s ease,color .18s ease}
+.trace-row{transition:background-color .18s ease}
+.trace-row:hover{background:color-mix(in srgb,var(--trace-wash) 45%,white)}
+.trace-rooms a:hover .trace-enter{text-decoration:underline;text-underline-offset:4px}
+.trace-rooms a:active{transform:translateY(-1px) scale(.995)}
+.trace-rooms .trace-ico{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.trace-rooms a:hover .trace-ico{transform:scale(1.08) rotate(-4deg)}
+summary{transition:color .18s ease}
+summary:hover{color:var(--trace-teal)}
+details[open]>p{animation:trace-drop .22s ease-out}
+
+/* Session: the pause overlay and meter ease in instead of snapping */
+.trace-session .trace-pause{animation:trace-fade .2s ease-out}
+.trace-session .trace-pause-card{animation:trace-rise .28s cubic-bezier(.2,.8,.2,1)}
+.trace-caption{animation:trace-fade .35s ease-out}
+.trace-delta{animation:trace-rise .3s cubic-bezier(.2,.8,.2,1)}
+.trace-val{transition:color .4s ease}
+@keyframes trace-fade{from{opacity:0}to{opacity:1}}
+@keyframes trace-rise{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { DISCIPLINES, SLUG } from "./kit";
@@ -9,7 +9,14 @@ export function TraceBrand() {
 }
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  return <header className="trace-header"><div className="trace-wrap">
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return <header className="trace-header" data-scrolled={scrolled || open ? "true" : undefined}><div className="trace-wrap">
     <div className="trace-nav">
       <Link to="/" aria-label="TRACE home" onClick={() => setOpen(false)}><TraceBrand /></Link>
       <nav aria-label="Main">{NAV.map((n) => <Link key={n.to} to={n.to} activeProps={{ "aria-current": "page" }}>{n.label}</Link>)}</nav>
